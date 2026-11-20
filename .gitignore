@@ -1,0 +1,7 @@
+/vendor/
+/.env
+/.env.*
+/auth.json
+/.phpunit.cache/
+/.phpunit.result.cache
+/VereinsfliegerRestInterface.pdf

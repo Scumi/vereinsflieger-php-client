@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Scumi\Vereinsflieger\Tests;
+
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
+use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
+use Scumi\Vereinsflieger\ApiException;
+use Scumi\Vereinsflieger\ApiHost;
+use Scumi\Vereinsflieger\Client;
+use Scumi\Vereinsflieger\Failure;
+
+final class ClientTest extends TestCase
+{
+    public function testListsMembersWithinOneAuthenticatedSession(): void
+    {
+        $mock = new MockHandler([
+            static function (RequestInterface $request): Response {
+                self::assertSame('GET', $request->getMethod());
+                self::assertSame('/interface/rest/auth/accesstoken', $request->getUri()->getPath());
+
+                return new Response(200, [], '{"accesstoken":"test/token"}');
+            },
+            static function (RequestInterface $request): Response {
+                self::assertSame('/interface/rest/auth/signin', $request->getUri()->getPath());
+                self::assertSame('POST', $request->getMethod());
+                parse_str((string) $request->getBody(), $form);
+                self::assertSame('application/x-www-form-urlencoded', $request->getHeaderLine('Content-Type'));
+                self::assertSame([
+                    'accesstoken' => 'test/token',
+                    'username' => 'user',
+                    'password' => md5('password'),
+                    'appkey' => 'app-key',
+                    'cid' => '42',
+                    'auth_secret' => '123456',
+                ], $form);
+
+                return new Response(200);
+            },
+            static function (RequestInterface $request): Response {
+                self::assertSame('POST', $request->getMethod());
+                self::assertSame('https://www.flightcenterplus.de/interface/rest/user/list', (string) $request->getUri());
+                self::assertSame('accesstoken=test%2Ftoken', (string) $request->getBody());
+
+                return new Response(200, [], <<<'JSON'
+                    {
+                        "1": {"uid": "18"},
+                        "httpstatuscode": 200,
+                        "0": {
+                            "uid": "17"
+                        }
+                    }
+                    JSON);
+            },
+            new Response(200, [], '{"httpstatuscode":200}'),
+        ]);
+
+        $client = $this->client($mock);
+        $client->login(twoFactorCode: '123456');
+        $members = $client->listMembers();
+
+        self::assertSame([17, 18], [$members[0]->uid(), $members[1]->uid()]);
+        self::assertTrue($client->logout());
+        self::assertSignedOut($mock, 'test%2Ftoken');
+    }
+
+    public function testReusesAnExplicitSessionUntilLogout(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], '{"accesstoken":"test-token"}'),
+            new Response(200),
+            new Response(200, [], '[{"uid":17}]'),
+            new Response(200, [], '[{"uid":18}]'),
+            new Response(200),
+        ]);
+        $client = $this->client($mock);
+
+        $client->login();
+        $client->login();
+        self::assertSame(17, $client->listMembers()[0]->uid());
+        self::assertSame(18, $client->listMembers()[0]->uid());
+        self::assertSame('accesstoken=test-token', (string) $mock->getLastRequest()->getBody());
+        self::assertTrue($client->logout());
+        self::assertTrue($client->logout());
+        self::assertSignedOut($mock);
+
+        $this->expectException(LogicException::class);
+        $client->listMembers();
+    }
+
+    public function testRequiresLoginBeforeListingMembers(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->client(new MockHandler())->listMembers();
+    }
+
+    public function testAcceptsAnExplicitEmptyList(): void
+    {
+        $mock = self::session(new Response(200, [], '[]'), new Response(200));
+
+        $client = $this->client($mock);
+        $client->login();
+        $members = $client->listMembers();
+
+        self::assertSame([], $members);
+        self::assertTrue($client->logout());
+        self::assertSignedOut($mock);
+    }
+
+    public function testOmitsTheClubIdWhenNoneIsConfigured(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], '{"accesstoken":"test-token"}'),
+            static function (RequestInterface $request): Response {
+                parse_str((string) $request->getBody(), $form);
+                self::assertArrayNotHasKey('cid', $form);
+                self::assertArrayNotHasKey('auth_secret', $form);
+
+                return new Response(200);
+            },
+            new Response(200, [], '[{"uid":17}]'),
+            new Response(200),
+        ]);
+
+        $client = new Client('user', 'password', 'app-key', handler: $mock);
+        $client->login();
+        $members = $client->listMembers();
+
+        self::assertSame(17, $members[0]->uid());
+        self::assertTrue($client->logout());
+        self::assertCount(0, $mock);
+    }
+
+    #[DataProvider('failedSignOuts')]
+    public function testLogoutReportsFailureAndClearsTheSession(Response|ConnectException $failure): void
+    {
+        $mock = self::session(new Response(200, [], '[{"uid":17}]'), $failure);
+
+        $client = $this->client($mock);
+        $client->login();
+        $members = $client->listMembers();
+        self::assertSame(17, $members[0]->uid());
+
+        self::assertFalse($client->logout());
+        self::assertTrue($client->logout());
+        self::assertSignedOut($mock);
+    }
+
+    public static function failedSignOuts(): iterable
+    {
+        yield 'accepted without confirmation' => [new Response(202)];
+        yield 'unexpected list' => [new Response(200, [], '[]')];
+        yield 'service error' => [new Response(503)];
+        yield 'timeout' => [new ConnectException('Synthetic timeout', new Request('DELETE', 'https://example.test/'))];
+    }
+
+    public function testDoesNotDownloadOrSignOutAfterRejectedSignIn(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], '{"accesstoken":"test-token"}'),
+            new Response(403, [], '{"need_2fa":1,"error":"private-marker"}'),
+            new Response(200),
+        ]);
+
+        try {
+            $this->client($mock)->login();
+            self::fail('Expected an authentication failure');
+        } catch (ApiException $exception) {
+            self::assertSame(Failure::Authentication, $exception->failure);
+            self::assertSame('sign-in', $exception->operation);
+            self::assertTrue($exception->twoFactorRequired);
+            self::assertStringNotContainsString('private-marker', (string) $exception);
+            self::assertCount(1, $mock);
+        }
+    }
+
+    public function testAttemptsSignOutWhenSignInTimesOut(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], '{"accesstoken":"test-token"}'),
+            new ConnectException('Synthetic timeout', new Request('POST', 'https://example.test/')),
+            new Response(503),
+        ]);
+
+        try {
+            $this->client($mock)->login();
+            self::fail('Expected the original sign-in failure');
+        } catch (ApiException $exception) {
+            self::assertSame(Failure::Unavailable, $exception->failure);
+            self::assertSame('sign-in', $exception->operation);
+            self::assertSignedOut($mock);
+        }
+    }
+
+    #[DataProvider('badTokenResponses')]
+    public function testRejectsMalformedTokens(string $body): void
+    {
+        $mock = new MockHandler([new Response(200, [], $body)]);
+
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('access-token failed (MalformedResponse)');
+        $this->client($mock)->login();
+    }
+
+    public static function badTokenResponses(): iterable
+    {
+        yield ['{'];
+        yield ['{}'];
+        yield ['{"accesstoken":""}'];
+        yield ['{"accesstoken":42}'];
+    }
+
+    #[DataProvider('failedDownloads')]
+    public function testFailedDownloadLeavesSessionOpenWithoutLeakingPayload(
+        int $status,
+        string $body,
+        Failure $failure,
+    ): void {
+        $mock = self::session(new Response($status, [], $body), new Response(200));
+        $client = $this->client($mock);
+        $client->login();
+
+        try {
+            $client->listMembers();
+            self::fail('Expected the original download failure');
+        } catch (ApiException $exception) {
+            self::assertSame($failure, $exception->failure);
+            self::assertSame('member-list', $exception->operation);
+            self::assertStringNotContainsString('private-marker', (string) $exception);
+            self::assertStringNotContainsString('test-token', (string) $exception);
+            self::assertCount(1, $mock);
+            self::assertTrue($client->logout());
+        }
+        self::assertSignedOut($mock);
+    }
+
+    public static function failedDownloads(): iterable
+    {
+        yield [401, '{"error":"private-marker"}', Failure::Authentication];
+        yield [200, '{"httpstatuscode":503,"error":"private-marker"}', Failure::Unavailable];
+        yield [206, '[{"uid":17}]', Failure::MalformedResponse];
+        yield [206, '{"0":{"uid":17},"httpstatuscode":200}', Failure::MalformedResponse];
+        yield [200, '{"0":{"uid":17},"httpstatuscode":206}', Failure::MalformedResponse];
+        yield [200, '<html>private-marker</html>', Failure::MalformedResponse];
+        yield [200, '{"httpstatuscode":200}', Failure::MalformedResponse];
+        yield [200, '{}', Failure::MalformedResponse];
+        yield [200, '{"0":{"uid":17},"2":{"uid":18}}', Failure::MalformedResponse];
+        yield [200, '{"0":{"uid":17},"unexpected":{"uid":18}}', Failure::MalformedResponse];
+        yield [200, '[{"uid":17},{"firstname":"private-marker"}]', Failure::MalformedResponse];
+        yield [200, '[{"uid":17},{"uid":"17"}]', Failure::MalformedResponse];
+    }
+
+    private function client(MockHandler $mock): Client
+    {
+        return new Client('user', 'password', 'app-key', 42, ApiHost::FlightCenterPlus, $mock);
+    }
+
+    private static function session(Response $download, Response|ConnectException $signOut): MockHandler
+    {
+        return new MockHandler([new Response(200, [], '{"accesstoken":"test-token"}'), new Response(200), $download, $signOut]);
+    }
+
+    private static function assertSignedOut(MockHandler $mock, string $encodedToken = 'test-token'): void
+    {
+        self::assertSame('DELETE', $mock->getLastRequest()->getMethod());
+        self::assertSame(
+            'https://www.flightcenterplus.de/interface/rest/auth/signout/' . $encodedToken,
+            (string) $mock->getLastRequest()->getUri(),
+        );
+        self::assertCount(0, $mock);
+    }
+}

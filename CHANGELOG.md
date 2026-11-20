@@ -1,0 +1,7 @@
+# Changelog
+
+## 0.1.0 (2026-11-22)
+
+- Add explicit login, logout, and member downloads for Vereinsflieger and FlightCenter plus.
+- Expose member identity, status, custom properties, and the complete decoded member record.
+- Classify authentication, service, and response failures so applications can preserve their previous import.

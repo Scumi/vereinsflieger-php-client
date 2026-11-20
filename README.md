@@ -1,5 +1,29 @@
 # Vereinsflieger & FlightCenter plus PHP Client
 
-A framework-independent PHP client for the REST API shared by Vereinsflieger and FlightCenter plus. It requires PHP 8.2 or later and can be used from Laravel, Symfony, or standalone PHP.
+A framework-independent PHP client for the REST API shared by Vereinsflieger and FlightCenter plus. It works with Laravel, Symfony, and standalone PHP.
 
-The client is in development. See the [Vereinsflieger REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf) for the upstream API.
+## Installation
+
+Requires PHP 8.2 or later.
+
+```sh
+composer require scumi/vereinsflieger-php-client
+```
+
+## Setup
+
+```php
+use Scumi\Vereinsflieger\Client;
+
+$client = new Client($username, $password, $appKey);
+```
+
+Use the account's username and original password. The account needs **Mitgliederdaten bearbeiten** permission. Create a REST app key in the club settings under **Einstellungen → REST Interface**. The standard limit is **500 requests per day per app key**.
+
+Use `cid:` for accounts in multiple clubs and `host: ApiHost::FlightCenterPlus` for FlightCenter plus.
+
+## Available methods
+
+- [`$client->login()`](docs/api.md#login) starts a session.
+- [`$client->listMembers()`](docs/api.md#listmembers) returns the club's members.
+- [`$client->logout()`](docs/api.md#logout) ends the session.

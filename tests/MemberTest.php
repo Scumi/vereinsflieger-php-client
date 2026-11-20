@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Scumi\Vereinsflieger\Tests;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Scumi\Vereinsflieger\ApiException;
+use Scumi\Vereinsflieger\Failure;
+use Scumi\Vereinsflieger\Member;
+
+final class MemberTest extends TestCase
+{
+    public function testExposesCommonFieldsAndKeepsTheCompleteRow(): void
+    {
+        $member = Member::fromResponse(json_decode(<<<'JSON'
+            {
+                "uid": "123",
+                "memberid": "0042",
+                "firstname": "Alex",
+                "lastname": "Example",
+                "memberstatus": "aktiv",
+                "prop7": {"name": "Shared label", "value": 0},
+                "prop8": {"name": "Shared label", "value": ""},
+                "prop9": {"name": "Optional", "value": null},
+                "postofficebox": "",
+                "msid": "5",
+                "flightdiscount2": "0",
+                "roles": [""],
+                "stateassociation": [],
+                "accounts": [{"name": "Example account"}],
+                "new_field": {"details": [{"key": "value"}]}
+            }
+            JSON, flags: JSON_THROW_ON_ERROR));
+
+        self::assertSame(123, $member->uid());
+        self::assertSame('0042', $member->memberNumber());
+        self::assertSame('Alex', $member->firstName());
+        self::assertSame('Example', $member->lastName());
+        self::assertSame('aktiv', $member->status());
+        self::assertSame([
+            7 => ['label' => 'Shared label', 'value' => 0],
+            8 => ['label' => 'Shared label', 'value' => ''],
+            9 => ['label' => 'Optional', 'value' => null],
+        ], $member->customProperties());
+        self::assertSame(0, $member->customProperty('Shared label'));
+        self::assertNull($member->customProperty('shared label'));
+        self::assertNull($member->customProperty('Optional'));
+
+        $fields = $member->fields();
+        self::assertSame('123', $fields['uid']);
+        self::assertSame(['name' => 'Shared label', 'value' => ''], $fields['prop8']);
+        self::assertSame('', $fields['postofficebox']);
+        self::assertSame('5', $fields['msid']);
+        self::assertSame('0', $fields['flightdiscount2']);
+        self::assertSame([''], $fields['roles']);
+        self::assertSame([], $fields['stateassociation']);
+        self::assertSame([['name' => 'Example account']], $fields['accounts']);
+        $fields['new_field']['details'][0]['key'] = 'changed';
+        self::assertSame(['details' => [['key' => 'value']]], $member->fields()['new_field']);
+    }
+
+    public function testNormalizesIntegerMemberNumbersAndAllowsMissingDetails(): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 123, 'memberid' => 42]);
+
+        self::assertSame('42', $member->memberNumber());
+        self::assertSame(42, $member->fields()['memberid']);
+        self::assertNull($member->firstName());
+        self::assertNull($member->lastName());
+        self::assertNull($member->status());
+        self::assertSame([], $member->customProperties());
+        self::assertNull(Member::fromResponse((object) ['uid' => 124])->memberNumber());
+    }
+
+    public function testExposesStandardContactAndMembershipFields(): void
+    {
+        $member = Member::fromResponse((object) [
+            'uid' => '123',
+            'title' => 'Dr.',
+            'nickname' => 'Alex',
+            'email' => 'alex@example.test',
+            'homenumber' => '',
+            'mobilenumber' => '012345',
+            'phonenumber' => '067890',
+            'street' => 'Example Street 1',
+            'zipcode' => '01234',
+            'town' => 'Example Town',
+            'country' => 'DE',
+            'birthday' => '01.01.1990',
+            'memberbegin' => '01.01.2020',
+            'memberend' => '',
+            'roles' => [''],
+            'sector' => ['Segelflug'],
+            'functions' => [],
+            'educations' => ['Flight training'],
+        ]);
+
+        self::assertSame('Dr.', $member->title());
+        self::assertSame('Alex', $member->nickname());
+        self::assertSame('alex@example.test', $member->email());
+        self::assertSame('', $member->homePhone());
+        self::assertSame('012345', $member->mobilePhone());
+        self::assertSame('067890', $member->workPhone());
+        self::assertSame('Example Street 1', $member->street());
+        self::assertSame('01234', $member->postalCode());
+        self::assertSame('Example Town', $member->town());
+        self::assertSame('DE', $member->country());
+        self::assertSame('01.01.1990', $member->birthDate());
+        self::assertSame('01.01.2020', $member->memberBegin());
+        self::assertSame('', $member->memberEnd());
+        self::assertSame([''], $member->roles());
+        self::assertSame(['Segelflug'], $member->sectors());
+        self::assertSame([], $member->functions());
+        self::assertSame(['Flight training'], $member->educations());
+    }
+
+    public function testKeepsUnexpectedOptionalValuesAvailableInFields(): void
+    {
+        $member = Member::fromResponse((object) [
+            'uid' => 123,
+            'email' => ['unexpected'],
+            'roles' => [42],
+            'firstname' => null,
+            'lastname' => [],
+        ]);
+
+        self::assertNull($member->email());
+        self::assertNull($member->roles());
+        self::assertNull($member->firstName());
+        self::assertNull($member->lastName());
+        self::assertSame([], $member->fields()['lastname']);
+        self::assertNull($member->memberEnd());
+        self::assertNull($member->sectors());
+        self::assertSame(['unexpected'], $member->fields()['email']);
+        self::assertSame([42], $member->fields()['roles']);
+    }
+
+    #[DataProvider('invalidRows')]
+    public function testRejectsMalformedRows(array $row): void
+    {
+        try {
+            Member::fromResponse((object) $row);
+            self::fail('Expected a malformed-response exception');
+        } catch (ApiException $exception) {
+            self::assertSame(Failure::MalformedResponse, $exception->failure);
+            self::assertSame('member-list', $exception->operation);
+        }
+    }
+
+    public static function invalidRows(): iterable
+    {
+        yield [['firstname' => 'Missing UID']];
+        yield [['uid' => '12.3']];
+        yield [['uid' => '999999999999999999999999']];
+        yield [['uid' => 123, 'memberid' => false]];
+        yield [['uid' => 123, 'memberstatus' => []]];
+        yield [['uid' => 123, 'prop7' => ['name' => 'Missing value']]];
+        yield [['uid' => 123, 'prop7' => ['label' => 'Missing name', 'value' => '']]];
+        yield [['uid' => 123, 'prop7' => 'Invalid property']];
+    }
+}

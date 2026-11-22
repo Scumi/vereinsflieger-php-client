@@ -109,15 +109,11 @@ final class Client
     /** @return list<Member> */
     public function listMembers(): array
     {
-        if ($this->sessionToken === null) {
-            throw new LogicException('Call login() before listMembers().');
-        }
-
         $response = $this->transport->request(
             'member-list',
             'POST',
             'user/list',
-            ['accesstoken' => $this->sessionToken],
+            ['accesstoken' => $this->requireSession(__FUNCTION__)],
         );
 
         $rows = (array) $response;
@@ -147,5 +143,14 @@ final class Client
         }
 
         return array_values($members);
+    }
+
+    private function requireSession(string $method): string
+    {
+        if ($this->sessionToken === null) {
+            throw new LogicException("Call login() before {$method}().");
+        }
+
+        return $this->sessionToken;
     }
 }

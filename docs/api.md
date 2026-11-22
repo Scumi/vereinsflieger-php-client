@@ -13,7 +13,7 @@ Call `login()` before making requests. Reuse the same client for all requests in
 ```php
 $client->login();
 try {
-    $members = $client->listMembers();
+    $members = $client->members()->list();
 } finally {
     $client->logout();
 }
@@ -27,9 +27,11 @@ Opens a session and returns `void`. Pass a current code with `login(twoFactorCod
 
 Clears the local session and attempts sign-out. Returns `true` if sign-out was confirmed or there was no open session. Returns `false` if the service did not confirm sign-out.
 
-### `listMembers()`
+## Members
 
-Returns the club's members as a `list<Member>`. An explicit empty list returns `[]`. Calling this method before `login()` or after `logout()` throws `LogicException`.
+### `list()`
+
+`$client->members()->list()` returns a `list<Scumi\Vereinsflieger\Members\Member>`. An explicit empty list returns `[]`. Calling this method before `login()` or after `logout()` throws `LogicException`.
 
 #### Member fields
 
@@ -94,7 +96,7 @@ See sections 2 and 5.1 of the [REST specification](https://www.vereinsflieger.de
 
 #### Errors
 
-If the download or validation fails, `listMembers()` throws `ApiException`. Keep the previous import. A status-only response is treated as malformed.
+If the download or validation fails, `list()` throws `ApiException`. Keep the previous import. A status-only response is treated as malformed.
 
 | Exception field | Type | Meaning |
 | --- | --- | --- |

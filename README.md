@@ -25,5 +25,5 @@ Use `cid:` for accounts in multiple clubs and `host: ApiHost::FlightCenterPlus` 
 ## Available methods
 
 - [`$client->login()`](docs/api.md#login) starts a session.
-- [`$client->listMembers()`](docs/api.md#listmembers) returns the club's members.
+- [`$client->members()->list()`](docs/api.md#members) returns the club's members.
 - [`$client->logout()`](docs/api.md#logout) ends the session.

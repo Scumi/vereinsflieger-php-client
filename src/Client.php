@@ -6,8 +6,8 @@ namespace Scumi\Vereinsflieger;
 
 use LogicException;
 use Scumi\Vereinsflieger\Internal\Transport;
+use Scumi\Vereinsflieger\Members\MembersApi;
 use SensitiveParameter;
-use stdClass;
 
 final class Client
 {
@@ -106,43 +106,9 @@ final class Client
         }
     }
 
-    /** @return list<Member> */
-    public function listMembers(): array
+    public function members(): MembersApi
     {
-        $response = $this->transport->request(
-            'member-list',
-            'POST',
-            'user/list',
-            ['accesstoken' => $this->requireSession(__FUNCTION__)],
-        );
-
-        $rows = (array) $response;
-        unset($rows['httpstatuscode']);
-        if (!array_is_list($rows)) {
-            ksort($rows);
-        }
-
-        // A status-only object does not establish that the club has no members.
-        if (!array_is_list($rows) || ($rows === [] && !is_array($response))) {
-            throw new ApiException(Failure::MalformedResponse, 'member-list');
-        }
-
-        $members = [];
-        foreach ($rows as $row) {
-            if (!$row instanceof stdClass) {
-                throw new ApiException(Failure::MalformedResponse, 'member-list');
-            }
-
-            $member = Member::fromResponse($row);
-            $uid = $member->uid();
-            if (isset($members[$uid])) {
-                throw new ApiException(Failure::MalformedResponse, 'member-list');
-            }
-
-            $members[$uid] = $member;
-        }
-
-        return array_values($members);
+        return new MembersApi($this->transport, $this->requireSession(...));
     }
 
     private function requireSession(string $method): string

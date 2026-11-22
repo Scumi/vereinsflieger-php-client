@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Scumi\Vereinsflieger;
+namespace Scumi\Vereinsflieger\Members;
 
+use Scumi\Vereinsflieger\ApiException;
+use Scumi\Vereinsflieger\Failure;
 use SensitiveParameter;
 use stdClass;
 

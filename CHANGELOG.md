@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Replace `Client::listMembers()` with `$client->members()->list()`. Import `Scumi\Vereinsflieger\Members\Member`.
+
 ## 0.1.0 (2026-11-22)
 
 - Add explicit login, logout, and member downloads for Vereinsflieger and FlightCenter plus.

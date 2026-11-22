@@ -16,6 +16,7 @@ use Scumi\Vereinsflieger\ApiException;
 use Scumi\Vereinsflieger\ApiHost;
 use Scumi\Vereinsflieger\Client;
 use Scumi\Vereinsflieger\Failure;
+use Scumi\Vereinsflieger\Members\Member;
 
 final class ClientTest extends TestCase
 {
@@ -64,9 +65,10 @@ final class ClientTest extends TestCase
 
         $client = $this->client($mock);
         $client->login(twoFactorCode: '123456');
-        $members = $client->listMembers();
+        $members = $client->members()->list();
 
         self::assertSame([17, 18], [$members[0]->uid(), $members[1]->uid()]);
+        self::assertInstanceOf(Member::class, $members[0]);
         self::assertTrue($client->logout());
         self::assertSignedOut($mock, 'test%2Ftoken');
     }
@@ -82,23 +84,24 @@ final class ClientTest extends TestCase
         ]);
         $client = $this->client($mock);
 
+        $members = $client->members();
         $client->login();
         $client->login();
-        self::assertSame(17, $client->listMembers()[0]->uid());
-        self::assertSame(18, $client->listMembers()[0]->uid());
+        self::assertSame(17, $members->list()[0]->uid());
+        self::assertSame(18, $members->list()[0]->uid());
         self::assertSame('accesstoken=test-token', (string) $mock->getLastRequest()->getBody());
         self::assertTrue($client->logout());
         self::assertTrue($client->logout());
         self::assertSignedOut($mock);
 
         $this->expectException(LogicException::class);
-        $client->listMembers();
+        $members->list();
     }
 
     public function testRequiresLoginBeforeListingMembers(): void
     {
         $this->expectException(LogicException::class);
-        $this->client(new MockHandler())->listMembers();
+        $this->client(new MockHandler())->members()->list();
     }
 
     public function testAcceptsAnExplicitEmptyList(): void
@@ -107,7 +110,7 @@ final class ClientTest extends TestCase
 
         $client = $this->client($mock);
         $client->login();
-        $members = $client->listMembers();
+        $members = $client->members()->list();
 
         self::assertSame([], $members);
         self::assertTrue($client->logout());
@@ -131,7 +134,7 @@ final class ClientTest extends TestCase
 
         $client = new Client('user', 'password', 'app-key', handler: $mock);
         $client->login();
-        $members = $client->listMembers();
+        $members = $client->members()->list();
 
         self::assertSame(17, $members[0]->uid());
         self::assertTrue($client->logout());
@@ -145,7 +148,7 @@ final class ClientTest extends TestCase
 
         $client = $this->client($mock);
         $client->login();
-        $members = $client->listMembers();
+        $members = $client->members()->list();
         self::assertSame(17, $members[0]->uid());
 
         self::assertFalse($client->logout());
@@ -228,7 +231,7 @@ final class ClientTest extends TestCase
         $client->login();
 
         try {
-            $client->listMembers();
+            $client->members()->list();
             self::fail('Expected the original download failure');
         } catch (ApiException $exception) {
             self::assertSame($failure, $exception->failure);

@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Scumi\Vereinsflieger\ApiException;
 use Scumi\Vereinsflieger\Failure;
-use Scumi\Vereinsflieger\Member;
+use Scumi\Vereinsflieger\Members\Member;
 
 final class MemberTest extends TestCase
 {

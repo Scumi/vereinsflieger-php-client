@@ -253,19 +253,30 @@ final readonly class Member
 
     public function customProperty(string $label): mixed
     {
-        foreach ($this->customProperties as $property) {
-            if ($property['label'] === $label) {
-                return $property['value'];
-            }
-        }
+        return $this->findCustomProperty($label)['value'] ?? null;
+    }
 
-        return null;
+    public function hasCustomProperty(string $label): bool
+    {
+        return $this->findCustomProperty($label) !== null;
     }
 
     /** @return array<string, mixed> */
     public function fields(): array
     {
         return $this->fields;
+    }
+
+    /** @return array{label: string, value: mixed}|null */
+    private function findCustomProperty(string $label): ?array
+    {
+        foreach ($this->customProperties as $property) {
+            if ($property['label'] === $label) {
+                return $property;
+            }
+        }
+
+        return null;
     }
 
     private function memberDate(string $field): ?DateTimeImmutable

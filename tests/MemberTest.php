@@ -49,6 +49,10 @@ final class MemberTest extends TestCase
         self::assertSame(0, $member->customProperty('Shared label'));
         self::assertNull($member->customProperty('shared label'));
         self::assertNull($member->customProperty('Optional'));
+        self::assertTrue($member->hasCustomProperty('Shared label'));
+        self::assertTrue($member->hasCustomProperty('Optional'));
+        self::assertFalse($member->hasCustomProperty('shared label'));
+        self::assertFalse($member->hasCustomProperty('Missing'));
 
         $fields = $member->fields();
         self::assertSame('123', $fields['uid']);

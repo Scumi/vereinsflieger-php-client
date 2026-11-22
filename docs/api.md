@@ -84,6 +84,7 @@ The date helpers use the dates stored on the member. Call them without a referen
 | `belongsToSector(string $sector)` | `bool` | Whether a non-empty sector name matches an assigned club section exactly, including case. |
 | `hasFunction(string $function)` | `bool` | Whether a non-empty name matches an assigned club function exactly, including case. |
 | `hasEducation(string $education)` | `bool` | Whether a non-empty name matches an unfinished training program exactly, including case. |
+| `hasCustomProperty(string $label)` | `bool` | Whether a case-sensitive label exists, including when its value is `null`. |
 
 #### Other documented keys in `fields()`
 

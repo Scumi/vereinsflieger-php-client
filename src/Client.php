@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Scumi\Vereinsflieger;
 
 use LogicException;
+use Scumi\Vereinsflieger\Calendar\CalendarApi;
 use Scumi\Vereinsflieger\Internal\Transport;
 use Scumi\Vereinsflieger\Members\MembersApi;
 use SensitiveParameter;
@@ -98,6 +99,11 @@ final class Client
     public function members(): MembersApi
     {
         return new MembersApi($this->transport, $this->requireSession(...));
+    }
+
+    public function calendar(): CalendarApi
+    {
+        return new CalendarApi($this->transport, $this->requireSession(...));
     }
 
     private function requireSession(string $method): string

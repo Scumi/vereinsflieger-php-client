@@ -104,3 +104,47 @@ If the download or validation fails, `list()` throws `ApiException`. Keep the pr
 | `operation` | `string` | The failed step, such as `sign-in` or `member-list`. |
 | `status` | `?int` | Service status code, if available. |
 | `twoFactorRequired` | `bool` | Whether the service indicated that a two-factor code is required. |
+
+## Calendar
+
+Access calendar operations through `$client->calendar()`.
+
+### `listEvents()`
+
+`listEvents(DateTimeImmutable $from, ?DateTimeImmutable $to = null)` returns `array<int, CalendarEvent>` keyed by appointment ID (`apoid`). The range uses calendar dates, with `9999-12-31` as the default end. Pass `$from` in the club's time zone. The client uses that zone for both the date range and returned timestamps. An empty list or an object containing only a successful calendar status returns `[]`.
+
+| `CalendarEvent` field | Type | Meaning |
+| --- | --- | --- |
+| `title` | `string` | Appointment title. |
+| `startsAt` | `DateTimeImmutable` | Start in the club's time zone. |
+| `endsAt` | `?DateTimeImmutable` | End in the club's time zone. Equal start and end are represented by `null`. |
+| `allDay` | `bool` | Whether the appointment starts at midnight and ends at 23:59. For all-day appointments, a separate end date is returned at midnight. |
+| `location` | `?string` | Location. |
+| `comment` | `?string` | Description. |
+| `externalHomepage` | `?bool` | Whether the appointment is shown on the external homepage. `null` means unspecified. |
+| `url` | `?string` | Appointment URL. |
+
+### `createEvent()`
+
+`createEvent(CalendarEvent $event): int` creates an appointment and returns its ID. Build `CalendarEvent` with a title and a start in the club's time zone. Timed appointments require whole-minute start and end times. A missing end uses the start time. All-day appointments are sent from 00:00 to 23:59 across the selected dates.
+
+```php
+use Scumi\Vereinsflieger\Calendar\CalendarEvent;
+
+$id = $client->calendar()->createEvent(new CalendarEvent(
+    title: 'Club evening',
+    startsAt: new DateTimeImmutable('2026-12-05 19:00', new DateTimeZone('Europe/Berlin')),
+));
+```
+
+### `updateEvent()`
+
+`updateEvent(int $id, CalendarEvent $event): void` updates the appointment identified by `$id`. The response must identify the same appointment. The same date rules apply as for creation. Pass an empty string to clear a location, comment, or URL.
+
+### `deleteEvent()`
+
+`deleteEvent(int $id): void` deletes the appointment identified by `$id`.
+
+Calendar methods require an open session. Create and update omit optional fields whose value is `null`. Set `externalHomepage: false` to explicitly hide an appointment from the external homepage. Invalid arguments throw `InvalidArgumentException`. Service errors and malformed responses throw `ApiException`. If creation fails before returning an ID, check the calendar before retrying. The service may have created the appointment already.
+
+See sections 4.3–4.6 of the [REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf).

@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- Add calendar appointment listing, creation, updates, and deletion through `Client::calendar()`.
 - Replace `Client::listMembers()` with `$client->members()->list()`. Import `Scumi\Vereinsflieger\Members\Member`.
 
 ## 0.1.0 (2026-11-22)

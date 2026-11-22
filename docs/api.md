@@ -79,6 +79,7 @@ The date helpers use the dates stored on the member. Call them without a referen
 | --- | --- | --- |
 | `fullName(bool $reverse = false)` | `?string` | `First Last` by default or `Last, First` with `reverse: true`. Uses the available name if only one is present, and returns `null` if both are blank or missing. |
 | `ageOn(?DateTimeImmutable $date = null)` | `?int` | Completed years since the member's birthday. Returns `null` for a missing birthday or a date before birth. In years without February 29, a leap-day birthday advances the age on March 1. |
+| `yearsOfMembershipOn(?DateTimeImmutable $date = null)` | `?int` | Completed years from the recorded start to the reference date or the recorded end, whichever comes first. A missing or empty end means ongoing membership. Returns `null` for a missing start or a reference date before membership starts. An end before the start throws `UnexpectedValueException`. Uses the same leap-day rule as `ageOn()`. |
 | `hasRole(string $role)` | `bool` | Whether a non-empty role name matches an assigned role exactly, including case. |
 | `belongsToSector(string $sector)` | `bool` | Whether a non-empty sector name matches an assigned club section exactly, including case. |
 | `hasEducation(string $education)` | `bool` | Whether a non-empty name matches an unfinished training program exactly, including case. |

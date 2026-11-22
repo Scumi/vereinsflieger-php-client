@@ -182,6 +182,25 @@ final readonly class Member
         return $this->text('memberend');
     }
 
+    public function yearsOfMembershipOn(?DateTimeImmutable $date = null): ?int
+    {
+        $begin = $this->memberDate('memberbegin');
+        if ($begin === null) {
+            return null;
+        }
+
+        $day = self::calendarDate($date);
+        $end = $this->memberDate('memberend');
+        if ($end !== null) {
+            if ($end < $begin) {
+                throw new UnexpectedValueException('The member end date is before the start date.');
+            }
+            $day = min($day, $end);
+        }
+
+        return $day < $begin ? null : $begin->diff($day)->y;
+    }
+
     /** @return list<string>|null */
     public function roles(): ?array
     {

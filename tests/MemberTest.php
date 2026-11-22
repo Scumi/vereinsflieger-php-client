@@ -199,6 +199,52 @@ final class MemberTest extends TestCase
         yield 'unexpected type' => [[]];
     }
 
+    #[DataProvider('membershipYears')]
+    public function testCountsCompletedYearsOfMembership(?string $begin, mixed $end, string $date, ?int $expected): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'memberbegin' => $begin, 'memberend' => $end]);
+
+        self::assertSame($expected, $member->yearsOfMembershipOn(new DateTimeImmutable($date)));
+    }
+
+    public static function membershipYears(): iterable
+    {
+        yield 'before first anniversary' => ['15.03.2025', null, '2026-03-14', 0];
+        yield 'first anniversary' => ['2025-03-15', '', '2026-03-15T00:01:00+14:00', 1];
+        yield 'before start' => ['2025-03-15', null, '2025-03-14', null];
+        yield 'future end date' => ['2025-03-15', '2028-03-15', '2026-03-15', 1];
+        yield 'ends on anniversary' => ['2025-03-15', '2026-03-15', '2030-06-01', 1];
+        yield 'ends before anniversary' => ['2025-03-15', '14.03.2026', '2030-06-01', 0];
+        yield 'before leap-day anniversary' => ['2024-02-29', null, '2025-02-28', 0];
+        yield 'after leap-day anniversary' => ['2024-02-29', null, '2025-03-01', 1];
+        yield 'missing start' => [null, null, '2026-03-15', null];
+    }
+
+    public function testMembershipYearsDefaultToToday(): void
+    {
+        $begin = new DateTimeImmutable('today -4 years -14 days');
+        $member = Member::fromResponse((object) ['uid' => 17, 'memberbegin' => $begin->format('Y-m-d')]);
+
+        self::assertSame(4, $member->yearsOfMembershipOn());
+    }
+
+    #[DataProvider('invalidMembershipDates')]
+    public function testMembershipYearsRejectUnusableDates(mixed $begin, mixed $end): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'memberbegin' => $begin, 'memberend' => $end]);
+
+        $this->expectException(UnexpectedValueException::class);
+        $member->yearsOfMembershipOn();
+    }
+
+    public static function invalidMembershipDates(): iterable
+    {
+        yield 'invalid start' => ['31.02.2024', null];
+        yield 'invalid end' => ['2025-03-15', '31.02.2026'];
+        yield 'non-string end' => ['2025-03-15', []];
+        yield 'end before start' => ['2025-03-15', '2025-03-14'];
+    }
+
     public function testChecksAssignedRolesByExactName(): void
     {
         $member = Member::fromResponse((object) ['uid' => 17, 'roles' => ['', 'Fluglehrer']]);

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Scumi\Vereinsflieger\Tests;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Scumi\Vereinsflieger\ApiException;
 use Scumi\Vereinsflieger\Failure;
 use Scumi\Vereinsflieger\Members\Member;
+use UnexpectedValueException;
 
 final class MemberTest extends TestCase
 {
@@ -148,6 +150,53 @@ final class MemberTest extends TestCase
         self::assertSame('Example', Member::fromResponse((object) ['uid' => 17, 'lastname' => 'Example'])->fullName(reverse: true));
         self::assertSame('Alex', Member::fromResponse((object) ['uid' => 17, 'firstname' => 'Alex'])->fullName(reverse: true));
         self::assertNull(Member::fromResponse((object) ['uid' => 17, 'firstname' => ' '])->fullName(reverse: true));
+    }
+
+    #[DataProvider('ages')]
+    public function testCalculatesAgeOnTheGivenCalendarDate(?string $birthday, string $date, ?int $expected): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'birthday' => $birthday]);
+
+        self::assertSame($expected, $member->ageOn(new DateTimeImmutable($date)));
+    }
+
+    public static function ages(): iterable
+    {
+        yield 'day before birthday' => ['15.03.2000', '2026-03-14', 25];
+        yield 'birthday in requested time zone' => ['2000-03-15', '2026-03-15T00:01:00+14:00', 26];
+        yield 'birth day' => ['2026-03-15', '2026-03-15', 0];
+        yield 'date before birth' => ['2026-03-15', '2026-03-14', null];
+        yield 'before leap-day anniversary' => ['2000-02-29', '2025-02-28', 24];
+        yield 'after leap-day anniversary' => ['2000-02-29', '2025-03-01', 25];
+        yield 'missing birthday' => [null, '2026-03-15', null];
+        yield 'empty birthday' => ['', '2026-03-15', null];
+    }
+
+    public function testAgeDefaultsToToday(): void
+    {
+        $birthday = new DateTimeImmutable('today -25 years -14 days');
+        $member = Member::fromResponse((object) ['uid' => 17, 'birthday' => $birthday->format('d.m.Y')]);
+
+        self::assertSame(25, $member->ageOn());
+        self::assertSame(25, $member->ageOn(null));
+    }
+
+    #[DataProvider('invalidBirthDates')]
+    public function testAgeRejectsAnUnusableBirthday(mixed $birthday): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'birthday' => $birthday]);
+
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('birthday');
+        $member->ageOn();
+    }
+
+    public static function invalidBirthDates(): iterable
+    {
+        yield 'invalid birthday' => ['31.02.2000'];
+        yield 'relative birthday' => ['yesterday'];
+        yield 'incomplete birthday' => ['2000-03'];
+        yield 'unexpected type' => [[]];
     }
 
     #[DataProvider('invalidRows')]

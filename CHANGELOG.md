@@ -4,7 +4,7 @@
 
 - Add `Client::members()->signedInMember()` to fetch the signed-in account's member record.
 - Add public homepage and signed-in personal calendar reads.
-- Add computed member methods such as `fullName()`.
+- Add computed member methods such as `fullName()` and `ageOn()`.
 
 ## 0.2.0 (2026-11-22)
 

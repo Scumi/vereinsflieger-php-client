@@ -73,9 +73,12 @@ Nullable accessors return `null` when the field is missing. Empty strings and em
 
 #### Computed fields
 
+The date helpers use the dates stored on the member. Call them without a reference date to use today in PHP's default time zone, or pass a `DateTimeImmutable` to use its local calendar day. A malformed stored date throws `UnexpectedValueException`.
+
 | Accessor | Type | Meaning |
 | --- | --- | --- |
 | `fullName(bool $reverse = false)` | `?string` | `First Last` by default or `Last, First` with `reverse: true`. Uses the available name if only one is present, and returns `null` if both are blank or missing. |
+| `ageOn(?DateTimeImmutable $date = null)` | `?int` | Completed years since the member's birthday. Returns `null` for a missing birthday or a date before birth. In years without February 29, a leap-day birthday advances the age on March 1. |
 
 #### Other documented keys in `fields()`
 

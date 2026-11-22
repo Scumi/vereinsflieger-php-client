@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Scumi\Vereinsflieger\Members;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Scumi\Vereinsflieger\ApiException;
 use Scumi\Vereinsflieger\Failure;
 use SensitiveParameter;
 use stdClass;
+use UnexpectedValueException;
 
 final readonly class Member
 {
@@ -157,6 +160,18 @@ final readonly class Member
         return $this->text('birthday');
     }
 
+    public function ageOn(?DateTimeImmutable $date = null): ?int
+    {
+        $birthday = $this->memberDate('birthday');
+        if ($birthday === null) {
+            return null;
+        }
+
+        $day = self::calendarDate($date);
+
+        return $day < $birthday ? null : $birthday->diff($day)->y;
+    }
+
     public function memberBegin(): ?string
     {
         return $this->text('memberbegin');
@@ -212,6 +227,36 @@ final readonly class Member
     public function fields(): array
     {
         return $this->fields;
+    }
+
+    private function memberDate(string $field): ?DateTimeImmutable
+    {
+        $value = $this->fields[$field] ?? null;
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (is_string($value) && !str_contains($value, "\0")) {
+            $format = str_contains($value, '.') ? 'd.m.Y' : 'Y-m-d';
+            $date = DateTimeImmutable::createFromFormat('!' . $format, $value, new DateTimeZone('UTC'));
+            if ($date !== false && $date->format($format) === $value && $date->format('Y') !== '0000') {
+                return $date;
+            }
+        }
+
+        throw new UnexpectedValueException("Member field {$field} does not contain a valid date.");
+    }
+
+    private static function calendarDate(?DateTimeImmutable $date): DateTimeImmutable
+    {
+        $date ??= new DateTimeImmutable('today');
+
+        // Compare local calendar dates at UTC midnight.
+        return (new DateTimeImmutable('@0'))->setDate(
+            (int) $date->format('Y'),
+            (int) $date->format('m'),
+            (int) $date->format('d'),
+        );
     }
 
     private function text(string $key): ?string

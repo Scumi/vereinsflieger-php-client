@@ -71,6 +71,12 @@ Nullable accessors return `null` when the field is missing. Empty strings and em
 | `customProperties()` | `array` | `propN` | Custom properties by index. Each entry has a `label` string and a `value`. An empty map is `[]`. |
 | `fields()` | `array` | | Complete decoded member record. Nested JSON objects become PHP arrays. |
 
+#### Computed fields
+
+| Accessor | Type | Meaning |
+| --- | --- | --- |
+| `fullName(bool $reverse = false)` | `?string` | `First Last` by default or `Last, First` with `reverse: true`. Uses the available name if only one is present, and returns `null` if both are blank or missing. |
+
 #### Other documented keys in `fields()`
 
 | Key | Meaning |

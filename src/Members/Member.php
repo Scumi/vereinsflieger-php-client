@@ -83,6 +83,19 @@ final readonly class Member
         return $this->text('lastname');
     }
 
+    public function fullName(bool $reverse = false): ?string
+    {
+        $firstName = trim($this->firstName() ?? '');
+        $lastName = trim($this->lastName() ?? '');
+        if ($reverse && $firstName !== '' && $lastName !== '') {
+            return $lastName . ', ' . $firstName;
+        }
+
+        $name = trim($firstName . ' ' . $lastName);
+
+        return $name === '' ? null : $name;
+    }
+
     public function status(): ?string
     {
         // Members serialized before 0.3.0 use the roster status field.

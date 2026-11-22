@@ -137,6 +137,19 @@ final class MemberTest extends TestCase
         self::assertSame([42], $member->fields()['roles']);
     }
 
+    public function testBuildsAFullNameFromTheAvailableNames(): void
+    {
+        $member = Member::fromResponse((object) [
+            'uid' => 17, 'firstname' => ' Alex ', 'lastname' => ' van Dijk ', 'title' => 'Dr.',
+        ]);
+
+        self::assertSame('Alex van Dijk', $member->fullName());
+        self::assertSame('van Dijk, Alex', $member->fullName(reverse: true));
+        self::assertSame('Example', Member::fromResponse((object) ['uid' => 17, 'lastname' => 'Example'])->fullName(reverse: true));
+        self::assertSame('Alex', Member::fromResponse((object) ['uid' => 17, 'firstname' => 'Alex'])->fullName(reverse: true));
+        self::assertNull(Member::fromResponse((object) ['uid' => 17, 'firstname' => ' '])->fullName(reverse: true));
+    }
+
     #[DataProvider('invalidRows')]
     public function testRejectsMalformedRows(array $row): void
     {

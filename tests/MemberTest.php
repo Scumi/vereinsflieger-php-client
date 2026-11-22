@@ -275,6 +275,16 @@ final class MemberTest extends TestCase
         self::assertFalse(Member::fromResponse((object) ['uid' => 17])->hasEducation('Kunstflug'));
     }
 
+    public function testChecksAssignedFunctionsByExactName(): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'functions' => ['', 'Kassenwart']]);
+
+        self::assertTrue($member->hasFunction('Kassenwart'));
+        self::assertFalse($member->hasFunction('kassenwart'));
+        self::assertFalse($member->hasFunction(''));
+        self::assertFalse(Member::fromResponse((object) ['uid' => 17])->hasFunction('Kassenwart'));
+    }
+
     #[DataProvider('invalidRows')]
     public function testRejectsMalformedRows(array $row): void
     {

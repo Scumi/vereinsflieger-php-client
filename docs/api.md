@@ -82,6 +82,7 @@ The date helpers use the dates stored on the member. Call them without a referen
 | `yearsOfMembershipOn(?DateTimeImmutable $date = null)` | `?int` | Completed years from the recorded start to the reference date or the recorded end, whichever comes first. A missing or empty end means ongoing membership. Returns `null` for a missing start or a reference date before membership starts. An end before the start throws `UnexpectedValueException`. Uses the same leap-day rule as `ageOn()`. |
 | `hasRole(string $role)` | `bool` | Whether a non-empty role name matches an assigned role exactly, including case. |
 | `belongsToSector(string $sector)` | `bool` | Whether a non-empty sector name matches an assigned club section exactly, including case. |
+| `hasFunction(string $function)` | `bool` | Whether a non-empty name matches an assigned club function exactly, including case. |
 | `hasEducation(string $education)` | `bool` | Whether a non-empty name matches an unfinished training program exactly, including case. |
 
 #### Other documented keys in `fields()`

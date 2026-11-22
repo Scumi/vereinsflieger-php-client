@@ -229,6 +229,11 @@ final readonly class Member
         return $this->textList('functions');
     }
 
+    public function hasFunction(string $function): bool
+    {
+        return $function !== '' && in_array($function, $this->functions() ?? [], true);
+    }
+
     /** @return list<string>|null */
     public function educations(): ?array
     {

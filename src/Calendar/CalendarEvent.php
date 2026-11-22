@@ -19,6 +19,8 @@ final readonly class CalendarEvent
         #[SensitiveParameter] public ?string $comment = null,
         public ?bool $externalHomepage = null,
         #[SensitiveParameter] public ?string $url = null,
+        public ?string $dateRange = null,
+        public ?string $duration = null,
     ) {
         if (trim($title) === '' || ($endsAt !== null && $endsAt < $startsAt)) {
             throw new InvalidArgumentException('An event needs a title and cannot end before it starts.');

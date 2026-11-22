@@ -20,6 +20,12 @@ use Scumi\Vereinsflieger\Members\Member;
 
 final class ClientTest extends TestCase
 {
+    public function testLoginRequiresCredentials(): void
+    {
+        $this->expectException(LogicException::class);
+        (new Client(handler: new MockHandler()))->login();
+    }
+
     public function testListsMembersWithinOneAuthenticatedSession(): void
     {
         $mock = new MockHandler([

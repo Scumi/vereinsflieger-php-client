@@ -3,6 +3,7 @@
 ## 0.3.0 (unreleased)
 
 - Add `Client::members()->signedInMember()` to fetch the signed-in account's member record.
+- Add public homepage and signed-in personal calendar reads.
 
 ## 0.2.0 (2026-11-22)
 

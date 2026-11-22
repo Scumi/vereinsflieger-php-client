@@ -16,9 +16,9 @@ final class Client
     private ?string $sessionToken = null;
 
     public function __construct(
-        #[SensitiveParameter] private readonly string $username,
-        #[SensitiveParameter] private readonly string $password,
-        #[SensitiveParameter] private readonly string $appKey,
+        #[SensitiveParameter] private readonly string $username = '',
+        #[SensitiveParameter] private readonly string $password = '',
+        #[SensitiveParameter] private readonly string $appKey = '',
         private readonly ?int $cid = null,
         ApiHost $host = ApiHost::Vereinsflieger,
         ?callable $handler = null,
@@ -30,6 +30,10 @@ final class Client
     {
         if ($this->sessionToken !== null) {
             return;
+        }
+
+        if ($this->username === '' || $this->password === '' || $this->appKey === '') {
+            throw new LogicException('Supply a username, password, and REST app key before calling login().');
         }
 
         $token = $this->accessToken();

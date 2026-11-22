@@ -110,6 +110,62 @@ final class CalendarTest extends TestCase
         $client->calendar()->listEvents(new DateTimeImmutable('2026-09-01'));
     }
 
+    public function testPublicCalendarUsesTheHomepageCodeWithoutASession(): void
+    {
+        $mock = new MockHandler([new Response(200, [], <<<'JSON'
+            [{"title":"Open day","datefrom":"2026-09-12 00:00","dateto":"2026-09-12 23:59","wholeday":0},
+             {"title":"Fly-in","datefrom":"2026-09-13 00:00","dateto":"2026-09-14 23:59","wholeday":1,
+              "location":"Clubhouse","comment":"Visitors welcome","daterange":"13.–14. September","duration":"2 Tage"}]
+            JSON)]);
+        $client = new Client(handler: $mock);
+        $timezone = new DateTimeZone('Europe/Berlin');
+
+        $events = $client->calendar()->listPublicEvents('homepage&code', $timezone);
+
+        $request = $mock->getLastRequest();
+        self::assertSame('POST', $request->getMethod());
+        self::assertSame('/interface/rest/calendar/list/public', $request->getUri()->getPath());
+        self::assertSame('hpaccesscode=homepage%26code', (string) $request->getBody());
+        self::assertSame([0, 1], array_keys($events));
+        self::assertFalse($events[0]->allDay);
+        self::assertTrue($events[1]->allDay);
+        self::assertSame('2026-09-14 00:00 Europe/Berlin', $events[1]->endsAt->format('Y-m-d H:i e'));
+        self::assertSame('Visitors welcome', $events[1]->comment);
+        self::assertSame('13.–14. September', $events[1]->dateRange);
+        self::assertSame('2 Tage', $events[1]->duration);
+    }
+
+    public function testPersonalCalendarUsesTheSessionAndMapsTheDescription(): void
+    {
+        $client = $this->client(static function (RequestInterface $request): Response {
+            self::assertSame('GET', $request->getMethod());
+            self::assertSame('/interface/rest/calendar/list/mycalendar', $request->getUri()->getPath());
+            self::assertSame('accesstoken=test-token', $request->getUri()->getQuery());
+            self::assertSame('', (string) $request->getBody());
+
+            return new Response(200, [], <<<'JSON'
+                {"0":{"title":"Clubabend","datefrom":"2026-09-12 19:00","dateto":"2026-09-12 21:00",
+                "description":"Members only","daterange":"12. September","duration":"2 Stunden"},"httpstatuscode":200}
+                JSON);
+        });
+
+        $events = $client->calendar()->listPersonalEvents(new DateTimeZone('Europe/Berlin'));
+
+        self::assertCount(1, $events);
+        self::assertSame('Clubabend', $events[0]->title);
+        self::assertSame('Members only', $events[0]->comment);
+        self::assertSame('12. September', $events[0]->dateRange);
+        self::assertSame('2 Stunden', $events[0]->duration);
+    }
+
+    public function testPersonalCalendarRequiresAnOpenSession(): void
+    {
+        $client = new Client(handler: new MockHandler());
+
+        $this->expectException(LogicException::class);
+        $client->calendar()->listPersonalEvents(new DateTimeZone('Europe/Berlin'));
+    }
+
     public function testRejectsReversedRangeAndInvalidAppointmentIdBeforeSendingRequests(): void
     {
         $client = $this->client();

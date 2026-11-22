@@ -6,9 +6,11 @@
 
 `new Client($username, $password, $appKey)` uses Vereinsflieger by default. Pass `cid:` to select a club or `host: ApiHost::FlightCenterPlus` to use FlightCenter plus. The optional `handler:` accepts a custom Guzzle handler, such as a mock for tests.
 
+`new Client()` is enough for the public homepage calendar. Supply credentials to use `login()`.
+
 ### Session lifecycle
 
-Call `login()` before making requests. Reuse the same client for all requests in the session, then call `logout()` in `finally`.
+Call `login()` before making authenticated requests. Reuse the same client for all requests in the session, then call `logout()` in `finally`.
 
 ```php
 $client->login();
@@ -122,11 +124,21 @@ Access calendar operations through `$client->calendar()`.
 | `title` | `string` | Appointment title. |
 | `startsAt` | `DateTimeImmutable` | Start in the club's time zone. |
 | `endsAt` | `?DateTimeImmutable` | End in the club's time zone. Equal start and end are represented by `null`. |
-| `allDay` | `bool` | Whether the appointment starts at midnight and ends at 23:59. For all-day appointments, a separate end date is returned at midnight. |
+| `allDay` | `bool` | The API's all-day flag when supplied, otherwise inferred from midnight to 23:59. For all-day appointments, a separate end date is returned at midnight. |
 | `location` | `?string` | Location. |
 | `comment` | `?string` | Description. |
 | `externalHomepage` | `?bool` | Whether the appointment is shown on the external homepage. `null` means unspecified. |
 | `url` | `?string` | Appointment URL. |
+| `dateRange` | `?string` | Display text for the date range from the public or personal calendar. |
+| `duration` | `?string` | Display text for the duration from the public or personal calendar. |
+
+### `listPublicEvents()`
+
+`listPublicEvents(string $homepageAccessCode, DateTimeZone $timezone): array` returns a `list<CalendarEvent>` from the club's public homepage calendar. Get the code from **Administration → Homepageerweiterungen → Kalender**. This method works with `new Client()` and uses the supplied time zone for the returned dates.
+
+### `listPersonalEvents()`
+
+`listPersonalEvents(DateTimeZone $timezone): array` returns a `list<CalendarEvent>` for the signed-in user, using their personal calendar settings. The supplied time zone determines how returned dates are interpreted. The API's `description` is available as `$event->comment`.
 
 ### `createEvent()`
 
@@ -149,6 +161,6 @@ $id = $client->calendar()->createEvent(new CalendarEvent(
 
 `deleteEvent(int $id): void` deletes the appointment identified by `$id`.
 
-Calendar methods require an open session. Create and update omit optional fields whose value is `null`. Set `externalHomepage: false` to explicitly hide an appointment from the external homepage. Invalid arguments throw `InvalidArgumentException`. Service errors and malformed responses throw `ApiException`. If creation fails before returning an ID, check the calendar before retrying. The service may have created the appointment already.
+Club and personal calendar methods require an open session. Create and update omit optional fields whose value is `null`. Set `externalHomepage: false` to explicitly hide an appointment from the external homepage. Invalid arguments throw `InvalidArgumentException`. Service errors and malformed responses throw `ApiException`. If creation fails before returning an ID, check the calendar before retrying. The service may have created the appointment already.
 
-See sections 4.3–4.6 of the [REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf).
+See section 4 of the [REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf).

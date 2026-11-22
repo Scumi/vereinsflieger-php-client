@@ -43,21 +43,42 @@ final readonly class CalendarApi
             'dateto' => $lastDate,
         ]);
 
-        // Calendar uses a successful status-only object for an empty result.
-        if ($response instanceof stdClass && array_keys((array) $response) === ['httpstatuscode']) {
-            return [];
-        }
-
         $events = [];
-        foreach (Transport::listRows($response, 'calendar-list') as $row) {
+        foreach (self::calendarRows($response, 'calendar-list') as $row) {
             $id = self::responseAppointmentId($row->apoid ?? null, 'calendar-list');
             if (isset($events[$id])) {
                 throw new ApiException(Failure::MalformedResponse, 'calendar-list');
             }
-            $events[$id] = self::eventFromResponse($row, $timezone);
+            $events[$id] = self::eventFromResponse($row, $timezone, 'calendar-list');
         }
 
         return $events;
+    }
+
+    /** @return list<CalendarEvent> */
+    public function listPublicEvents(#[SensitiveParameter] string $homepageAccessCode, DateTimeZone $timezone): array
+    {
+        if (trim($homepageAccessCode) === '') {
+            throw new InvalidArgumentException('The public calendar requires a homepage access code.');
+        }
+
+        $operation = 'calendar-public-list';
+        $response = $this->transport->request($operation, 'POST', 'calendar/list/public', [
+            'hpaccesscode' => $homepageAccessCode,
+        ]);
+
+        return self::feedEvents($response, $timezone, $operation, 'comment');
+    }
+
+    /** @return list<CalendarEvent> */
+    public function listPersonalEvents(DateTimeZone $timezone): array
+    {
+        $operation = 'calendar-personal-list';
+        $response = $this->transport->request($operation, 'GET', 'calendar/list/mycalendar', query: [
+            'accesstoken' => ($this->requireSession)('calendar()->' . __FUNCTION__),
+        ]);
+
+        return self::feedEvents($response, $timezone, $operation, 'description');
     }
 
     public function createEvent(#[SensitiveParameter] CalendarEvent $event): int
@@ -139,32 +160,70 @@ final readonly class CalendarApi
         return $id;
     }
 
-    private static function eventFromResponse(#[SensitiveParameter] stdClass $row, DateTimeZone $timezone): CalendarEvent
+    /** @return list<stdClass> */
+    private static function calendarRows(#[SensitiveParameter] stdClass|array|null $response, string $operation): array
     {
+        // Calendar uses a successful status-only object for an empty result.
+        if ($response instanceof stdClass && array_keys((array) $response) === ['httpstatuscode']) {
+            return [];
+        }
+
+        return Transport::listRows($response, $operation);
+    }
+
+    /** @return list<CalendarEvent> */
+    private static function feedEvents(
+        #[SensitiveParameter] stdClass|array|null $response,
+        DateTimeZone $timezone,
+        string $operation,
+        string $commentField,
+    ): array {
+        $events = [];
+        foreach (self::calendarRows($response, $operation) as $row) {
+            $events[] = self::eventFromResponse($row, $timezone, $operation, $commentField);
+        }
+
+        return $events;
+    }
+
+    private static function eventFromResponse(
+        #[SensitiveParameter] stdClass $row,
+        DateTimeZone $timezone,
+        string $operation,
+        ?string $feedCommentField = null,
+    ): CalendarEvent {
         $start = self::parseDateTime($row->datefrom ?? null, $timezone);
         $end = self::parseDateTime($row->dateto ?? null, $timezone);
         $title = $row->title ?? null;
         $location = $row->location ?? null;
-        $comment = $row->comment ?? null;
+        $comment = $row->{$feedCommentField ?? 'comment'} ?? null;
         $url = $row->appointmenturl ?? null;
         $external = $row->exthomepage ?? null;
+        $wholeDay = $feedCommentField === null ? null : ($row->wholeday ?? null);
+        $dateRange = $feedCommentField === null ? null : ($row->daterange ?? null);
+        $duration = $feedCommentField === null ? null : ($row->duration ?? null);
 
         if ($start === null || $end === null || $end < $start || !is_string($title) || trim($title) === ''
             || ($location !== null && !is_string($location)) || ($comment !== null && !is_string($comment))
             || ($url !== null && !is_string($url)) || !in_array($external, [null, 0, '0', 1, '1'], true)
+            || !in_array($wholeDay, [null, 0, '0', 1, '1'], true)
+            || ($dateRange !== null && !is_string($dateRange)) || ($duration !== null && !is_string($duration))
         ) {
-            throw new ApiException(Failure::MalformedResponse, 'calendar-list');
+            throw new ApiException(Failure::MalformedResponse, $operation);
         }
 
-        // shortcut: infer all-day from 00:00–23:59 until the API exposes a flag.
-        $allDay = $start->format('H:i:s') === '00:00:00' && $end->format('H:i') === '23:59';
+        // shortcut: feeds without an all-day flag use the 00:00–23:59 convention.
+        $allDay = $wholeDay === null
+            ? $start->format('H:i:s') === '00:00:00' && $end->format('H:i') === '23:59'
+            : (bool) $wholeDay;
         if ($allDay) {
+            $start = $start->setTime(0, 0);
             $end = $end->setTime(0, 0);
         }
 
         return new CalendarEvent(
             $title, $start, $end == $start ? null : $end, $allDay,
-            $location, $comment, $external === null ? null : (bool) $external, $url,
+            $location, $comment, $external === null ? null : (bool) $external, $url, $dateRange, $duration,
         );
     }
 

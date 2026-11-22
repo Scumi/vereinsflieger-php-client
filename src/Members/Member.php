@@ -199,6 +199,11 @@ final readonly class Member
         return $this->textList('sector');
     }
 
+    public function belongsToSector(string $sector): bool
+    {
+        return $sector !== '' && in_array($sector, $this->sectors() ?? [], true);
+    }
+
     /** @return list<string>|null */
     public function functions(): ?array
     {

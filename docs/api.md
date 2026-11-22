@@ -80,6 +80,7 @@ The date helpers use the dates stored on the member. Call them without a referen
 | `fullName(bool $reverse = false)` | `?string` | `First Last` by default or `Last, First` with `reverse: true`. Uses the available name if only one is present, and returns `null` if both are blank or missing. |
 | `ageOn(?DateTimeImmutable $date = null)` | `?int` | Completed years since the member's birthday. Returns `null` for a missing birthday or a date before birth. In years without February 29, a leap-day birthday advances the age on March 1. |
 | `hasRole(string $role)` | `bool` | Whether a non-empty role name matches an assigned role exactly, including case. |
+| `belongsToSector(string $sector)` | `bool` | Whether a non-empty sector name matches an assigned club section exactly, including case. |
 
 #### Other documented keys in `fields()`
 

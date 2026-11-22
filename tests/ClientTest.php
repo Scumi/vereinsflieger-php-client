@@ -104,6 +104,62 @@ final class ClientTest extends TestCase
         $this->client(new MockHandler())->members()->list();
     }
 
+    public function testFetchesTheSignedInMemberInTheOpenSession(): void
+    {
+        $fields = [
+            'uid' => 17,
+            'memberid' => '0042',
+            'firstname' => 'Alex',
+            'lastname' => 'Example',
+            'email' => 'alex@example.test',
+            'status' => 'aktiv',
+            'roles' => ['Fluglehrer'],
+            'sector' => ['Segelflug'],
+        ];
+        $mock = self::session(new Response(200, [], json_encode($fields, JSON_THROW_ON_ERROR)), new Response(200));
+        $client = $this->client($mock);
+        $client->login();
+
+        $member = $client->members()->signedInMember();
+
+        $request = $mock->getLastRequest();
+        self::assertSame('POST', $request->getMethod());
+        self::assertSame('/interface/rest/auth/getuser', $request->getUri()->getPath());
+        self::assertSame('accesstoken=test-token', (string) $request->getBody());
+        self::assertSame(17, $member->uid());
+        self::assertSame('0042', $member->memberNumber());
+        self::assertSame('aktiv', $member->status());
+        self::assertSame(['Fluglehrer'], $member->roles());
+        self::assertSame(['Segelflug'], $member->sectors());
+        self::assertSame($fields, $member->fields());
+        self::assertTrue($client->logout());
+        self::assertSignedOut($mock);
+    }
+
+    public function testRequiresLoginBeforeFetchingTheSignedInMember(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->client(new MockHandler())->members()->signedInMember();
+    }
+
+    #[DataProvider('invalidSignedInMembers')]
+    public function testRejectsMalformedSignedInMemberResponses(string $body): void
+    {
+        $client = $this->client(self::session(new Response(200, [], $body), new Response(200)));
+        $client->login();
+
+        $this->expectException(ApiException::class);
+        $this->expectExceptionMessage('signed-in-member failed (MalformedResponse)');
+        $client->members()->signedInMember();
+    }
+
+    public static function invalidSignedInMembers(): iterable
+    {
+        yield 'empty response' => ['{"httpstatuscode":200}'];
+        yield 'list instead of a record' => ['[{"uid":17}]'];
+        yield 'invalid status' => ['{"uid":17,"status":false}'];
+    }
+
     public function testAcceptsAnExplicitEmptyList(): void
     {
         $mock = self::session(new Response(200, [], '[]'), new Response(200));

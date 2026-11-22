@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Add `Client::members()->signedInMember()` to fetch the signed-in account's member record.
+
 ## 0.2.0 (2026-11-22)
 
 - Add calendar appointment listing, creation, updates, and deletion through `Client::calendar()`.

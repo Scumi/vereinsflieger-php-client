@@ -20,12 +20,16 @@ final readonly class Member
         private ?string $memberNumber,
         private array $fields,
         private array $customProperties,
+        private string $statusField,
     ) {
     }
 
     /** @internal */
-    public static function fromResponse(#[SensitiveParameter] stdClass $row): self
-    {
+    public static function fromResponse(
+        #[SensitiveParameter] stdClass $row,
+        string $operation = 'member-list',
+        string $statusField = 'memberstatus',
+    ): self {
         $fields = self::asArrays($row);
         $uid = $fields['uid'] ?? null;
         if (is_string($uid) && (string) (int) $uid === ltrim($uid, '0')) {
@@ -36,11 +40,11 @@ final readonly class Member
         if (!is_int($uid) || $uid < 1
             || ($memberNumber !== null && !is_int($memberNumber) && !is_string($memberNumber))
         ) {
-            throw new ApiException(Failure::MalformedResponse, 'member-list');
+            throw new ApiException(Failure::MalformedResponse, $operation);
         }
 
-        if (isset($fields['memberstatus']) && !is_string($fields['memberstatus'])) {
-            throw new ApiException(Failure::MalformedResponse, 'member-list');
+        if (isset($fields[$statusField]) && !is_string($fields[$statusField])) {
+            throw new ApiException(Failure::MalformedResponse, $operation);
         }
 
         $properties = [];
@@ -50,13 +54,13 @@ final readonly class Member
             }
 
             if (!is_array($property) || !is_string($property['name'] ?? null) || !array_key_exists('value', $property)) {
-                throw new ApiException(Failure::MalformedResponse, 'member-list');
+                throw new ApiException(Failure::MalformedResponse, $operation);
             }
 
             $properties[$matches[1]] = ['label' => $property['name'], 'value' => $property['value']];
         }
 
-        return new self($uid, $memberNumber === null ? null : (string) $memberNumber, $fields, $properties);
+        return new self($uid, $memberNumber === null ? null : (string) $memberNumber, $fields, $properties, $statusField);
     }
 
     public function uid(): int
@@ -81,7 +85,8 @@ final readonly class Member
 
     public function status(): ?string
     {
-        return $this->fields['memberstatus'] ?? null;
+        // Members serialized before 0.3.0 use the roster status field.
+        return $this->fields[$this->statusField ?? 'memberstatus'] ?? null;
     }
 
     public function title(): ?string

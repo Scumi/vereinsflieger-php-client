@@ -8,6 +8,7 @@ use Closure;
 use Scumi\Vereinsflieger\ApiException;
 use Scumi\Vereinsflieger\Failure;
 use Scumi\Vereinsflieger\Internal\Transport;
+use stdClass;
 
 final readonly class MembersApi
 {
@@ -43,5 +44,21 @@ final readonly class MembersApi
         }
 
         return array_values($members);
+    }
+
+    public function signedInMember(): Member
+    {
+        $operation = 'signed-in-member';
+        $response = $this->transport->request(
+            $operation,
+            'POST',
+            'auth/getuser',
+            ['accesstoken' => ($this->requireSession)('members()->signedInMember')],
+        );
+        if (!$response instanceof stdClass) {
+            throw new ApiException(Failure::MalformedResponse, $operation);
+        }
+
+        return Member::fromResponse($response, $operation, statusField: 'status');
     }
 }

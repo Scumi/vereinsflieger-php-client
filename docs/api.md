@@ -33,7 +33,11 @@ Clears the local session and attempts sign-out. Returns `true` if sign-out was c
 
 `$client->members()->list()` returns a `list<Scumi\Vereinsflieger\Members\Member>`. An explicit empty list returns `[]`. Calling this method before `login()` or after `logout()` throws `LogicException`.
 
-#### Member fields
+### `signedInMember()`
+
+`$client->members()->signedInMember()` returns one `Member` for the account that called `login()`. It calls `POST auth/getuser`, which returns the member ID, name, email, status, roles, and club sections. The response can also include the club member number. `status()` reads the endpoint's `status` field, and `fields()` keeps that original key. A service error or malformed response throws `ApiException`. Call it within an open session.
+
+### Member fields
 
 Nullable accessors return `null` when the field is missing. Empty strings and empty lists are preserved. Dates use the text supplied by the API.
 
@@ -43,7 +47,7 @@ Nullable accessors return `null` when the field is missing. Empty strings and em
 | `memberNumber()` | `?string` | `memberid` | Club member number, with any leading zeros preserved. |
 | `firstName()` | `?string` | `firstname` | First name. |
 | `lastName()` | `?string` | `lastname` | Last name. |
-| `status()` | `?string` | `memberstatus` | Membership status, such as `aktiv`. |
+| `status()` | `?string` | `memberstatus` or `status` | Membership status, such as `aktiv`. |
 | `title()` | `?string` | `title` | Title or honorific. |
 | `nickname()` | `?string` | `nickname` | Nickname. |
 | `email()` | `?string` | `email` | Email address. |
@@ -65,7 +69,7 @@ Nullable accessors return `null` when the field is missing. Empty strings and em
 | `customProperties()` | `array` | `propN` | Custom properties by index. Each entry has a `label` string and a `value`. An empty map is `[]`. |
 | `fields()` | `array` | | Complete decoded member record. Nested JSON objects become PHP arrays. |
 
-##### Other documented keys in `fields()`
+#### Other documented keys in `fields()`
 
 | Key | Meaning |
 | --- | --- |
@@ -94,7 +98,7 @@ The API can include other keys. For example, a custom property at `prop7` has `n
 
 See sections 2 and 5.1 of the [REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf).
 
-#### Errors
+### Errors
 
 If the download or validation fails, `list()` throws `ApiException`. Keep the previous import. A status-only response is treated as malformed.
 

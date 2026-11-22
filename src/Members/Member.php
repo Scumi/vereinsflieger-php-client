@@ -216,6 +216,11 @@ final readonly class Member
         return $this->textList('educations');
     }
 
+    public function hasEducation(string $education): bool
+    {
+        return $education !== '' && in_array($education, $this->educations() ?? [], true);
+    }
+
     /** @return array<int|string, array{label: string, value: mixed}> */
     public function customProperties(): array
     {

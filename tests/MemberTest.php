@@ -219,6 +219,16 @@ final class MemberTest extends TestCase
         self::assertFalse(Member::fromResponse((object) ['uid' => 17])->belongsToSector('Segelflug'));
     }
 
+    public function testChecksUnfinishedTrainingByExactName(): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'educations' => ['', 'Kunstflug']]);
+
+        self::assertTrue($member->hasEducation('Kunstflug'));
+        self::assertFalse($member->hasEducation('kunstflug'));
+        self::assertFalse($member->hasEducation(''));
+        self::assertFalse(Member::fromResponse((object) ['uid' => 17])->hasEducation('Kunstflug'));
+    }
+
     #[DataProvider('invalidRows')]
     public function testRejectsMalformedRows(array $row): void
     {

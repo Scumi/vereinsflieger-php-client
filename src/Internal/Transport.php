@@ -37,9 +37,15 @@ final class Transport
         string $method,
         #[SensitiveParameter] string $path,
         #[SensitiveParameter] array $form = [],
+        #[SensitiveParameter] array $query = [],
     ): stdClass|array|null {
+        $options = $form === [] ? [] : ['form_params' => $form];
+        if ($query !== []) {
+            $options['query'] = $query;
+        }
+
         try {
-            $response = $this->client->request($method, $path, $form === [] ? [] : ['form_params' => $form]);
+            $response = $this->client->request($method, $path, $options);
         } catch (TransferException) {
             // Guzzle exceptions can retain the request URL, credentials, and response body.
             throw new ApiException(Failure::Unavailable, $operation);
@@ -87,5 +93,39 @@ final class Transport
         }
 
         throw new ApiException(Failure::MalformedResponse, $operation, $httpStatus);
+    }
+
+    public function acknowledge(
+        string $operation,
+        string $method,
+        #[SensitiveParameter] string $path,
+        #[SensitiveParameter] array $form = [],
+    ): void {
+        if (is_array($this->request($operation, $method, $path, $form))) {
+            throw new ApiException(Failure::MalformedResponse, $operation, 200);
+        }
+    }
+
+    /** @return list<stdClass> */
+    public static function listRows(#[SensitiveParameter] stdClass|array|null $response, string $operation): array
+    {
+        $rows = (array) $response;
+        unset($rows['httpstatuscode']);
+        if (!array_is_list($rows)) {
+            ksort($rows);
+        }
+
+        // A status-only object does not establish that a list is empty.
+        if (!array_is_list($rows) || ($rows === [] && !is_array($response))) {
+            throw new ApiException(Failure::MalformedResponse, $operation);
+        }
+
+        foreach ($rows as $row) {
+            if (!$row instanceof stdClass) {
+                throw new ApiException(Failure::MalformedResponse, $operation);
+            }
+        }
+
+        return $rows;
     }
 }

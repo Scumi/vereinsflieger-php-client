@@ -8,7 +8,6 @@ use Closure;
 use Scumi\Vereinsflieger\ApiException;
 use Scumi\Vereinsflieger\Failure;
 use Scumi\Vereinsflieger\Internal\Transport;
-use stdClass;
 
 final readonly class MembersApi
 {
@@ -32,23 +31,8 @@ final readonly class MembersApi
             ['accesstoken' => ($this->requireSession)('members()->list')],
         );
 
-        $rows = (array) $response;
-        unset($rows['httpstatuscode']);
-        if (!array_is_list($rows)) {
-            ksort($rows);
-        }
-
-        // A status-only object does not establish that the club has no members.
-        if (!array_is_list($rows) || ($rows === [] && !is_array($response))) {
-            throw new ApiException(Failure::MalformedResponse, 'member-list');
-        }
-
         $members = [];
-        foreach ($rows as $row) {
-            if (!$row instanceof stdClass) {
-                throw new ApiException(Failure::MalformedResponse, 'member-list');
-            }
-
+        foreach (Transport::listRows($response, 'member-list') as $row) {
             $member = Member::fromResponse($row);
             $uid = $member->uid();
             if (isset($members[$uid])) {

@@ -46,6 +46,16 @@ final class TransportTest extends TestCase
         self::assertNull($transport->request('sign-out', 'DELETE', 'auth/signout/test-token'));
     }
 
+    public function testEncodesQueryParametersWithoutARequestBody(): void
+    {
+        $mock = new MockHandler([new Response(200, [], '[]')]);
+        $transport = new Transport($mock);
+
+        self::assertSame([], $transport->request('calendar-list', 'GET', 'calendar/list', query: ['accesstoken' => 'test&token']));
+        self::assertSame('accesstoken=test%26token', $mock->getLastRequest()->getUri()->getQuery());
+        self::assertSame('', (string) $mock->getLastRequest()->getBody());
+    }
+
     public function testTransportFailureOmitsUnderlyingDiagnosticsAndDoesNotRetry(): void
     {
         $request = new Request('GET', 'https://example.test/synthetic-token');

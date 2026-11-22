@@ -81,29 +81,18 @@ final class Client
             $form['auth_secret'] = $twoFactorCode;
         }
 
-        $this->acknowledge('sign-in', 'POST', 'auth/signin', $form);
+        $this->transport->acknowledge('sign-in', 'POST', 'auth/signin', $form);
     }
 
     private function signOut(#[SensitiveParameter] string $token): bool
     {
         try {
-            $this->acknowledge('sign-out', 'DELETE', 'auth/signout/' . rawurlencode($token));
+            $this->transport->acknowledge('sign-out', 'DELETE', 'auth/signout/' . rawurlencode($token));
         } catch (ApiException) {
             return false;
         }
 
         return true;
-    }
-
-    private function acknowledge(
-        string $operation,
-        string $method,
-        #[SensitiveParameter] string $path,
-        #[SensitiveParameter] array $form = [],
-    ): void {
-        if (is_array($this->transport->request($operation, $method, $path, $form))) {
-            throw new ApiException(Failure::MalformedResponse, $operation, 200);
-        }
     }
 
     public function members(): MembersApi

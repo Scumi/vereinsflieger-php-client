@@ -188,6 +188,11 @@ final readonly class Member
         return $this->textList('roles');
     }
 
+    public function hasRole(string $role): bool
+    {
+        return $role !== '' && in_array($role, $this->roles() ?? [], true);
+    }
+
     /** @return list<string>|null */
     public function sectors(): ?array
     {

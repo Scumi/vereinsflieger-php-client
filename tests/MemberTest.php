@@ -199,6 +199,16 @@ final class MemberTest extends TestCase
         yield 'unexpected type' => [[]];
     }
 
+    public function testChecksAssignedRolesByExactName(): void
+    {
+        $member = Member::fromResponse((object) ['uid' => 17, 'roles' => ['', 'Fluglehrer']]);
+
+        self::assertTrue($member->hasRole('Fluglehrer'));
+        self::assertFalse($member->hasRole('fluglehrer'));
+        self::assertFalse($member->hasRole(''));
+        self::assertFalse(Member::fromResponse((object) ['uid' => 17])->hasRole('Fluglehrer'));
+    }
+
     #[DataProvider('invalidRows')]
     public function testRejectsMalformedRows(array $row): void
     {

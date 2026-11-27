@@ -187,6 +187,15 @@ final class CalendarTest extends TestCase
         self::assertSame([], $client->calendar()->listEvents(new DateTimeImmutable('2026-09-01')));
     }
 
+    public function testAcceptsLocalTimesSkippedByDaylightSavingTime(): void
+    {
+        $client = $this->client(new Response(200, [], '[{"apoid":123,"title":"Nachtflug","datefrom":"2026-03-29 02:30","dateto":"2026-03-29 04:00"}]'));
+
+        $events = $client->calendar()->listEvents(new DateTimeImmutable('2026-03-01', new DateTimeZone('Europe/Berlin')));
+
+        self::assertSame('2026-03-29 03:30 +02:00', $events[123]->startsAt->format('Y-m-d H:i P'));
+    }
+
     #[DataProvider('malformedLists')]
     public function testRejectsMalformedCalendarLists(string $body): void
     {

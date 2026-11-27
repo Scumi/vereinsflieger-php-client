@@ -5,6 +5,7 @@
 - Add `Client::members()->signedInMember()` to fetch the signed-in account's member record.
 - Add public homepage and signed-in personal calendar reads.
 - Add computed member methods such as `fullName()`, `ageOn()`, and `yearsOfMembershipOn()`.
+- Fix calendar lists failing on an appointment at a local time skipped by daylight saving time.
 
 ## 0.2.0 (2026-11-22)
 

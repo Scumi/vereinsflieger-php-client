@@ -233,9 +233,13 @@ final readonly class CalendarApi
             return null;
         }
 
+        // Validate in UTC: a local time skipped by daylight saving time does not round-trip.
         $format = strlen($value) === 16 ? 'Y-m-d H:i' : 'Y-m-d H:i:s';
-        $date = DateTimeImmutable::createFromFormat('!' . $format, $value, $timezone);
+        $utc = DateTimeImmutable::createFromFormat('!' . $format, $value, new DateTimeZone('UTC'));
+        if ($utc === false || $utc->format($format) !== $value) {
+            return null;
+        }
 
-        return $date !== false && $date->format($format) === $value ? $date : null;
+        return DateTimeImmutable::createFromFormat('!' . $format, $value, $timezone);
     }
 }

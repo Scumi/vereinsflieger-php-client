@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+- Fix sign-in for passwords with non-ASCII characters such as umlauts. The password is now hashed as Latin-1, like the service expects. Requires `ext-mbstring`.
+
 ## 0.3.0 (2026-11-27)
 
 - Add `Client::members()->signedInMember()` to fetch the signed-in account's member record.

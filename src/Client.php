@@ -76,7 +76,8 @@ final class Client
         $form = [
             'accesstoken' => $token,
             'username' => $this->username,
-            'password' => md5($this->password),
+            // The service expects md5 of the Latin-1 bytes; the spec only says md5. Characters outside Latin-1 become '?'.
+            'password' => md5(mb_convert_encoding($this->password, 'ISO-8859-1', 'UTF-8')),
             'appkey' => $this->appKey,
         ];
         if ($this->cid !== null) {

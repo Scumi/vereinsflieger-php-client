@@ -6,6 +6,7 @@
     "require": {
         "php": "^8.2",
         "ext-curl": "*",
+        "ext-mbstring": "*",
         "guzzlehttp/guzzle": "^7"
     },
     "require-dev": {

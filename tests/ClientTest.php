@@ -79,6 +79,30 @@ final class ClientTest extends TestCase
         self::assertSignedOut($mock, 'test%2Ftoken');
     }
 
+    #[DataProvider('passwords')]
+    public function testHashesThePasswordAsLatin1(string $password, string $expectedHash): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], '{"accesstoken":"test-token"}'),
+            static function (RequestInterface $request) use ($expectedHash): Response {
+                parse_str((string) $request->getBody(), $form);
+                self::assertSame($expectedHash, $form['password']);
+
+                return new Response(200);
+            },
+        ]);
+
+        (new Client('user', $password, 'app-key', handler: $mock))->login();
+        self::assertCount(0, $mock);
+    }
+
+    public static function passwords(): iterable
+    {
+        yield 'ASCII' => ['password', md5('password')];
+        yield 'umlauts' => ['Flugplatz-äöüß§', md5("Flugplatz-\xE4\xF6\xFC\xDF\xA7")];
+        yield 'outside Latin-1' => ['Preis-€', md5('Preis-?')];
+    }
+
     public function testReusesAnExplicitSessionUntilLogout(): void
     {
         $mock = new MockHandler([

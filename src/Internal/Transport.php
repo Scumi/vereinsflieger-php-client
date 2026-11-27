@@ -23,6 +23,7 @@ final class Transport
     {
         $this->client = new Client([
             'base_uri' => $host->value . '/interface/rest/',
+            // Only curl applies `timeout` to the whole request; the stream handler applies it per read.
             'handler' => HandlerStack::create($handler ?? new CurlHandler()),
             'connect_timeout' => 5.0,
             'timeout' => 15.0,

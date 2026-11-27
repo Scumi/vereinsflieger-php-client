@@ -29,19 +29,36 @@ Opens a session and returns `void`. Pass a current code with `login(twoFactorCod
 
 Clears the local session and attempts sign-out. Returns `true` if sign-out was confirmed or there was no open session. Returns `false` if the service did not confirm sign-out.
 
+## Errors
+
+These rules apply to every operation.
+
+- Calling an authenticated method before `login()` or after `logout()` throws `LogicException`.
+- Invalid arguments throw `InvalidArgumentException` before a request is sent.
+- Download failures, service errors, and malformed responses throw `ApiException`.
+
+| `ApiException` field | Type | Meaning |
+| --- | --- | --- |
+| `failure` | `Failure` | `Authentication`, `Unavailable`, `Rejected`, or `MalformedResponse`. |
+| `operation` | `string` | The failed step, such as `sign-in` or `member-list`. |
+| `status` | `?int` | Service status code, if available. |
+| `twoFactorRequired` | `bool` | Whether the service indicated that a two-factor code is required. |
+
 ## Members
+
+Access member reads through `$client->members()`. All methods require an open session.
 
 ### `list()`
 
-`$client->members()->list()` returns a `list<Scumi\Vereinsflieger\Members\Member>`. An explicit empty list returns `[]`. Calling this method before `login()` or after `logout()` throws `LogicException`.
+`list(): array` returns a `list<Scumi\Vereinsflieger\Members\Member>` with the full member records described in [Member fields](#member-fields). Calls `user/list`. An explicit empty list returns `[]`. A status-only response is treated as malformed. If the call throws `ApiException` during an import, keep the previous import.
 
 ### `signedInMember()`
 
-`$client->members()->signedInMember()` returns one `Member` for the account that called `login()`. It calls `POST auth/getuser`, which returns the member ID, name, email, status, roles, and club sections. The response can also include the club member number. `status()` reads the endpoint's `status` field, and `fields()` keeps that original key. A service error or malformed response throws `ApiException`. Call it within an open session.
+`signedInMember(): Member` returns the member for the account that called `login()`. Calls `auth/getuser`. This endpoint returns only a short record, so only these accessors are filled: `uid()`, `memberNumber()` (if supplied), `firstName()`, `lastName()`, `email()`, `status()`, `roles()`, and `sectors()`. The others return `null`, and the computed fields work only with this data. For the full record, look up `uid()` in `list()`. `status()` reads the endpoint's `status` field, and `fields()` keeps that original key.
 
 ### Member fields
 
-Nullable accessors return `null` when the field is missing. Empty strings are preserved. List accessors such as `roles()` drop blank entries, so a member without roles returns `[]`. Dates use the text supplied by the API.
+These are the fields of a `list()` record. `signedInMember()` fills only a subset of them. Nullable accessors return `null` when the field is missing. Empty strings are preserved. List accessors such as `roles()` drop blank entries, so a member without roles returns `[]`. Dates use the text supplied by the API.
 
 | Accessor | Type | Key in `fields()` | Meaning |
 | --- | --- | --- | --- |
@@ -115,20 +132,9 @@ The API can include other keys. For example, a custom property at `prop7` has `n
 
 See sections 2 and 5.1 of the [REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf).
 
-### Errors
-
-If the download or validation fails, `list()` throws `ApiException`. Keep the previous import. A status-only response is treated as malformed.
-
-| Exception field | Type | Meaning |
-| --- | --- | --- |
-| `failure` | `Failure` | `Authentication`, `Unavailable`, `Rejected`, or `MalformedResponse`. |
-| `operation` | `string` | The failed step, such as `sign-in` or `member-list`. |
-| `status` | `?int` | Service status code, if available. |
-| `twoFactorRequired` | `bool` | Whether the service indicated that a two-factor code is required. |
-
 ## Calendar
 
-Access calendar operations through `$client->calendar()`.
+Access calendar operations through `$client->calendar()`. Club and personal calendar methods require an open session. Create and update omit optional fields whose value is `null`. Set `externalHomepage: false` to explicitly hide an appointment from the external homepage.
 
 ### `listEvents()`
 
@@ -157,7 +163,7 @@ Access calendar operations through `$client->calendar()`.
 
 ### `createEvent()`
 
-`createEvent(CalendarEvent $event): int` creates an appointment and returns its ID. Build `CalendarEvent` with a title and a start in the club's time zone. Timed appointments require whole-minute start and end times. A missing end uses the start time. All-day appointments are sent from 00:00 to 23:59 across the selected dates.
+`createEvent(CalendarEvent $event): int` creates an appointment and returns its ID. Build `CalendarEvent` with a title and a start in the club's time zone. Timed appointments require whole-minute start and end times. A missing end uses the start time. All-day appointments are sent from 00:00 to 23:59 across the selected dates. If creation fails before returning an ID, check the calendar before retrying. The service may have created the appointment already.
 
 ```php
 use Scumi\Vereinsflieger\Calendar\CalendarEvent;
@@ -175,7 +181,5 @@ $id = $client->calendar()->createEvent(new CalendarEvent(
 ### `deleteEvent()`
 
 `deleteEvent(int $id): void` deletes the appointment identified by `$id`.
-
-Club and personal calendar methods require an open session. Create and update omit optional fields whose value is `null`. Set `externalHomepage: false` to explicitly hide an appointment from the external homepage. Invalid arguments throw `InvalidArgumentException`. Service errors and malformed responses throw `ApiException`. If creation fails before returning an ID, check the calendar before retrying. The service may have created the appointment already.
 
 See section 4 of the [REST specification](https://www.vereinsflieger.de/member/help/download.php?file=VereinsfliegerRestInterface.pdf).

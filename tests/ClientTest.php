@@ -104,6 +104,34 @@ final class ClientTest extends TestCase
         $members->list();
     }
 
+    public function testRecoversFromAnExpiredSessionWithLogoutAndLogin(): void
+    {
+        $mock = new MockHandler([
+            new Response(200, [], '{"accesstoken":"expired-token"}'),
+            new Response(200),
+            new Response(401),
+            new Response(401),
+            new Response(200, [], '{"accesstoken":"test-token"}'),
+            new Response(200),
+            new Response(200, [], '[{"uid":17}]'),
+        ]);
+        $client = $this->client($mock);
+        $client->login();
+
+        try {
+            $client->members()->list();
+            self::fail('Expected the expired session to be rejected');
+        } catch (ApiException $exception) {
+            self::assertSame(Failure::Authentication, $exception->failure);
+        }
+
+        self::assertFalse($client->logout());
+        $client->login();
+        self::assertSame(17, $client->members()->list()[0]->uid());
+        self::assertSame('accesstoken=test-token', (string) $mock->getLastRequest()->getBody());
+        self::assertCount(0, $mock);
+    }
+
     public function testRequiresLoginBeforeListingMembers(): void
     {
         $this->expectException(LogicException::class);

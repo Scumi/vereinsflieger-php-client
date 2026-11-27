@@ -23,7 +23,7 @@ try {
 
 ### `login()`
 
-Opens a session and returns `void`. Pass a current code with `login(twoFactorCode: $code)` if the account uses two-factor authentication. If a session is already open, the call returns without sending a request. Sign-in failures throw `ApiException`.
+Opens a session and returns `void`. Pass a current code with `login(twoFactorCode: $code)` if the account uses two-factor authentication. If a session is already open, the call returns without sending a request. Sign-in failures throw `ApiException`. If the service ends the session, later calls fail with `Failure::Authentication`. Call `logout()` and then `login()` to open a new session.
 
 ### `logout()`
 

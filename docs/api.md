@@ -41,7 +41,7 @@ Clears the local session and attempts sign-out. Returns `true` if sign-out was c
 
 ### Member fields
 
-Nullable accessors return `null` when the field is missing. Empty strings and empty lists are preserved. Dates use the text supplied by the API.
+Nullable accessors return `null` when the field is missing. Empty strings are preserved. List accessors such as `roles()` drop blank entries, so a member without roles returns `[]`. Dates use the text supplied by the API.
 
 | Accessor | Type | Key in `fields()` | Meaning |
 | --- | --- | --- | --- |

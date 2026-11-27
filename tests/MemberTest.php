@@ -98,7 +98,7 @@ final class MemberTest extends TestCase
             'memberbegin' => '01.01.2020',
             'memberend' => '',
             'roles' => [''],
-            'sector' => ['Segelflug'],
+            'sector' => ['', 'Segelflug'],
             'functions' => [],
             'educations' => ['Flight training'],
         ]);
@@ -116,7 +116,7 @@ final class MemberTest extends TestCase
         self::assertSame('01.01.1990', $member->birthDate());
         self::assertSame('01.01.2020', $member->memberBegin());
         self::assertSame('', $member->memberEnd());
-        self::assertSame([''], $member->roles());
+        self::assertSame([], $member->roles());
         self::assertSame(['Segelflug'], $member->sectors());
         self::assertSame([], $member->functions());
         self::assertSame(['Flight training'], $member->educations());

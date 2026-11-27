@@ -209,7 +209,7 @@ final readonly class Member
 
     public function hasRole(string $role): bool
     {
-        return $role !== '' && in_array($role, $this->roles() ?? [], true);
+        return in_array($role, $this->roles() ?? [], true);
     }
 
     /** @return list<string>|null */
@@ -220,7 +220,7 @@ final readonly class Member
 
     public function belongsToSector(string $sector): bool
     {
-        return $sector !== '' && in_array($sector, $this->sectors() ?? [], true);
+        return in_array($sector, $this->sectors() ?? [], true);
     }
 
     /** @return list<string>|null */
@@ -231,7 +231,7 @@ final readonly class Member
 
     public function hasFunction(string $function): bool
     {
-        return $function !== '' && in_array($function, $this->functions() ?? [], true);
+        return in_array($function, $this->functions() ?? [], true);
     }
 
     /** @return list<string>|null */
@@ -242,7 +242,7 @@ final readonly class Member
 
     public function hasEducation(string $education): bool
     {
-        return $education !== '' && in_array($education, $this->educations() ?? [], true);
+        return in_array($education, $this->educations() ?? [], true);
     }
 
     /** @return array<int|string, array{label: string, value: mixed}> */
@@ -330,7 +330,8 @@ final readonly class Member
             }
         }
 
-        return $values;
+        // The API sends [""] for a member without entries.
+        return array_values(array_filter($values, static fn (string $value): bool => $value !== ''));
     }
 
     private static function asArrays(#[SensitiveParameter] mixed $value): mixed

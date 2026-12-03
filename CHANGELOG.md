@@ -4,6 +4,7 @@
 
 - Fix `Client::calendar()->listPersonalEvents()` failing with `Failure::MalformedResponse` for whole-day entries, which the service sends as dates without a time. They are now all-day events.
 - Fix text from the service containing HTML entities such as `&#34;` instead of `"` and `&#47;` instead of `/`. Accessors and `fields()` now return the decoded text.
+- Add `Failure::Forbidden` for a request the service refuses although the session is valid, for example `Client::members()->list()` for a member whose rights do not cover the member list. Such replies used to throw `Failure::Authentication`, so callers treated a valid session as expired. **Breaking:** a `match` over `Failure` without a default arm must handle the new case.
 
 ## 0.3.2 (2026-12-03)
 

@@ -116,6 +116,11 @@ final class TransportTest extends TestCase
     {
         yield [403, '{"need_2fa":1,"error":"synthetic-private-data"}', Failure::Authentication, 403, true];
         yield [401, '', Failure::Authentication, 401];
+        // Recorded replies of 2026-12-03: an invalid token, and a deleted or never existing flight.
+        yield [200, '{"httpstatuscode":401,"error":"Unauthorized"}', Failure::Authentication, 401];
+        yield [200, '{"httpstatuscode":401,"error":"Forbidden"}', Failure::Forbidden, 401];
+        yield [401, '{"error":"Forbidden"}', Failure::Forbidden, 401];
+        yield [200, '{"httpstatuscode":401,"error":"forbidden record"}', Failure::Authentication, 401];
         yield [200, '{"httpstatuscode":"403","need_2fa":"1"}', Failure::Authentication, 403, true];
         yield [503, '<html>synthetic-private-data</html>', Failure::Unavailable, 503];
         yield [503, '{"httpstatuscode":403,"need_2fa":1}', Failure::Unavailable, 503];

@@ -71,6 +71,9 @@ final class Transport
 
         if ($status < 200 || $status >= 300) {
             $failure = match (true) {
+                // Observed: the service also answers 401 for a deleted or unknown record, telling it apart only by
+                // the exact error code "Forbidden"; an invalid token sends "Unauthorized".
+                $status === 401 && $data instanceof stdClass && ($data->error ?? null) === 'Forbidden' => Failure::Forbidden,
                 $status === 401, $status === 403 => Failure::Authentication,
                 // A redirect points away from the API, for example to a maintenance page.
                 $status >= 300 && $status < 400,

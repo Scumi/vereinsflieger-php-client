@@ -41,10 +41,12 @@ These rules apply to every operation.
 
 | `ApiException` field | Type | Meaning |
 | --- | --- | --- |
-| `failure` | `Failure` | `Authentication`, `Unavailable`, `Rejected`, or `MalformedResponse`. |
+| `failure` | `Failure` | `Authentication`, `Forbidden`, `Unavailable`, `Rejected`, or `MalformedResponse`. |
 | `operation` | `string` | The failed step, such as `sign-in` or `member-list`. |
 | `status` | `?int` | Service status code, if available. |
 | `twoFactorRequired` | `bool` | Whether the service indicated that a two-factor code is required. |
+
+`Failure::Forbidden` means the session is still valid, but the service refused this request: the record does not exist or was deleted, or the account's rights do not cover it, for example an account that may not read the member list. The service does not say which, and signing in again does not help. It sends status 401 for this too, so the library reads its exact error code `Forbidden` to tell it apart from an expired or invalid session.
 
 ## Members
 

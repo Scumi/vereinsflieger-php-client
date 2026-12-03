@@ -26,6 +26,15 @@ final class Client
         $this->transport = new Transport($handler, $host);
     }
 
+    /** Keeps credentials and the session token out of var_dump() and print_r(). */
+    public function __debugInfo(): array
+    {
+        return [
+            'cid' => $this->cid,
+            'loggedIn' => $this->sessionToken !== null,
+        ];
+    }
+
     public function login(#[SensitiveParameter] ?string $twoFactorCode = null): void
     {
         if ($this->sessionToken !== null) {

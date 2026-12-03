@@ -26,6 +26,24 @@ final class ClientTest extends TestCase
         (new Client(handler: new MockHandler()))->login();
     }
 
+    public function testDebugOutputOmitsCredentialsAndSessionToken(): void
+    {
+        $client = new Client('secret-user', 'secret-password', 'secret-app-key', 42, handler: new MockHandler([
+            new Response(200, [], '{"accesstoken":"secret-token"}'),
+            new Response(200),
+        ]));
+        $client->login();
+
+        ob_start();
+        var_dump($client);
+        $output = ob_get_clean() . print_r($client, true);
+
+        self::assertStringContainsString('loggedIn', $output);
+        foreach (['secret-user', 'secret-password', md5('secret-password'), 'secret-app-key', 'secret-token'] as $secret) {
+            self::assertStringNotContainsString($secret, $output);
+        }
+    }
+
     public function testListsMembersWithinOneAuthenticatedSession(): void
     {
         $mock = new MockHandler([

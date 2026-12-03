@@ -49,6 +49,7 @@ final class Client
         try {
             $this->signIn($token, $twoFactorCode);
         } catch (ApiException $exception) {
+            // After Authentication or Rejected the token never became a session, so there is nothing to sign out.
             if ($exception->failure === Failure::Unavailable || $exception->failure === Failure::MalformedResponse) {
                 $this->signOut($token);
             }

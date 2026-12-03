@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 (unreleased)
+
+- Fix `Client::calendar()->listPersonalEvents()` failing with `Failure::MalformedResponse` for whole-day entries, which the service sends as dates without a time. They are now all-day events.
+
 ## 0.3.2 (2026-12-03)
 
 - Fix `var_dump()` and `print_r()` of a `Client` showing the username, password, REST app key, and session token. They now show only the club ID and whether a session is open.

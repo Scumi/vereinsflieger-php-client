@@ -159,7 +159,7 @@ Access calendar operations through `$client->calendar()`. Club and personal cale
 
 ### `listPersonalEvents()`
 
-`listPersonalEvents(DateTimeZone $timezone): array` returns a `list<CalendarEvent>` for the signed-in user, using their personal calendar settings. The supplied time zone determines how returned dates are interpreted. The API's `description` is available as `$event->comment`.
+`listPersonalEvents(DateTimeZone $timezone): array` returns a `list<CalendarEvent>` for the signed-in user, using their personal calendar settings. The supplied time zone determines how returned dates are interpreted. The API's `description` is available as `$event->comment`. Entries the service sends as dates without a time, such as birthdays, are all-day events.
 
 ### `createEvent()`
 

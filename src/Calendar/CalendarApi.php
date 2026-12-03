@@ -212,10 +212,13 @@ final readonly class CalendarApi
             throw new ApiException(Failure::MalformedResponse, $operation);
         }
 
-        // shortcut: feeds without an all-day flag use the 00:00–23:59 convention.
-        $allDay = $wholeDay === null
-            ? $start->format('H:i:s') === '00:00:00' && $end->format('H:i') === '23:59'
-            : (bool) $wholeDay;
+        $allDay = match (true) {
+            $wholeDay !== null => (bool) $wholeDay,
+            // The personal calendar sends whole-day entries as dates without a time.
+            strlen($row->datefrom) === 10 && strlen($row->dateto) === 10 => true,
+            // shortcut: feeds without an all-day flag use the 00:00–23:59 convention.
+            default => $start->format('H:i:s') === '00:00:00' && $end->format('H:i') === '23:59',
+        };
         if ($allDay) {
             $start = $start->setTime(0, 0);
             $end = $end->setTime(0, 0);
@@ -234,7 +237,11 @@ final readonly class CalendarApi
         }
 
         // Validate in UTC: a local time skipped by daylight saving time does not round-trip.
-        $format = strlen($value) === 16 ? 'Y-m-d H:i' : 'Y-m-d H:i:s';
+        $format = match (strlen($value)) {
+            10 => 'Y-m-d',
+            16 => 'Y-m-d H:i',
+            default => 'Y-m-d H:i:s',
+        };
         $utc = DateTimeImmutable::createFromFormat('!' . $format, $value, new DateTimeZone('UTC'));
         if ($utc === false || $utc->format($format) !== $value) {
             return null;

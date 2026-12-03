@@ -158,6 +158,26 @@ final class CalendarTest extends TestCase
         self::assertSame('2 Stunden', $events[0]->duration);
     }
 
+    public function testPersonalCalendarReadsDateOnlyEntriesAsAllDayEvents(): void
+    {
+        // Shape observed in a real calendar/list/mycalendar reply: whole-day entries carry no time.
+        $client = $this->client(new Response(200, [], <<<'JSON'
+            {"0":{"id":"bir1234","group":1,"datefrom":"2026-12-24","dateto":"2026-12-24","title":"Geburtstag - Muster, Alex",
+            "mode":1,"daterange":"24.12.2026","duration":""},
+            "1":{"id":"res5678","group":2,"datefrom":"2026-12-27","dateto":"2026-12-29","title":"Reservierung",
+            "mode":2,"daterange":"27.12.2026 - 29.12.2026","duration":""},"httpstatuscode":200}
+            JSON));
+
+        $events = $client->calendar()->listPersonalEvents(new DateTimeZone('Europe/Berlin'));
+
+        self::assertCount(2, $events);
+        self::assertTrue($events[0]->allDay);
+        self::assertSame('2026-12-24 00:00 Europe/Berlin', $events[0]->startsAt->format('Y-m-d H:i e'));
+        self::assertNull($events[0]->endsAt);
+        self::assertTrue($events[1]->allDay);
+        self::assertSame('2026-12-29 00:00', $events[1]->endsAt?->format('Y-m-d H:i'));
+    }
+
     public function testPersonalCalendarRequiresAnOpenSession(): void
     {
         $client = new Client(handler: new MockHandler());

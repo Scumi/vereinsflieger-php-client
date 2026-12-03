@@ -108,7 +108,8 @@ final class TransportTest extends TestCase
         yield [503, '{"httpstatuscode":403,"need_2fa":1}', Failure::Unavailable, 503];
         yield [200, '{"httpstatuscode":429}', Failure::Unavailable, 429];
         yield [400, '', Failure::Rejected, 400];
-        yield [302, '{"httpstatuscode":200}', Failure::Rejected, 302];
+        yield [302, '{"httpstatuscode":200}', Failure::Unavailable, 302];
+        yield [301, '', Failure::Unavailable, 301];
         yield [200, 'synthetic-private-data', Failure::MalformedResponse, 200];
         yield [200, '{"httpstatuscode":null}', Failure::MalformedResponse, 200];
         yield [200, '{"error":"synthetic-private-data"}', Failure::MalformedResponse, 200];

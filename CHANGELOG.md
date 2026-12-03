@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 (unreleased)
+
+- Change redirect responses to fail with `Failure::Unavailable` instead of `Failure::Rejected`. A redirect points away from the API, for example to a maintenance page, so retrying later can succeed.
+
 ## 0.3.1 (2026-11-27)
 
 - Fix sign-in for passwords with non-ASCII characters such as umlauts. The password is now hashed as Latin-1, like the service expects. Requires `ext-mbstring`.

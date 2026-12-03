@@ -72,7 +72,10 @@ final class Transport
         if ($status < 200 || $status >= 300) {
             $failure = match (true) {
                 $status === 401, $status === 403 => Failure::Authentication,
-                $status === 429, $status >= 500 => Failure::Unavailable,
+                // A redirect points away from the API, for example to a maintenance page.
+                $status >= 300 && $status < 400,
+                $status === 429,
+                $status >= 500 => Failure::Unavailable,
                 default => Failure::Rejected,
             };
             $twoFactorRequired = $operation === 'sign-in' && $status === 403

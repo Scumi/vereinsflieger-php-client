@@ -54,7 +54,7 @@ final class Transport
 
         $httpStatus = $response->getStatusCode();
         $body = (string) $response->getBody();
-        $data = json_decode($body, flags: JSON_BIGINT_AS_STRING);
+        $data = self::decodeEntities(json_decode($body, flags: JSON_BIGINT_AS_STRING));
         $status = $httpStatus;
         if ($httpStatus >= 200 && $httpStatus < 300
             && $data instanceof stdClass && property_exists($data, 'httpstatuscode')
@@ -131,5 +131,23 @@ final class Transport
         }
 
         return $rows;
+    }
+
+    /** The service HTML-encodes text in its replies, for example `"` as `&#34;` and `/` as `&#47;`. */
+    private static function decodeEntities(#[SensitiveParameter] mixed $value): mixed
+    {
+        if (is_string($value)) {
+            return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+        if (is_array($value)) {
+            return array_map(self::decodeEntities(...), $value);
+        }
+        if ($value instanceof stdClass) {
+            foreach (get_object_vars($value) as $key => $entry) {
+                $value->$key = self::decodeEntities($entry);
+            }
+        }
+
+        return $value;
     }
 }

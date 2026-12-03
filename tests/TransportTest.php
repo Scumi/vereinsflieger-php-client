@@ -46,6 +46,19 @@ final class TransportTest extends TestCase
         self::assertNull($transport->request('sign-out', 'DELETE', 'auth/signout/test-token'));
     }
 
+    public function testDecodesHtmlEntitiesInReplies(): void
+    {
+        // Entities observed in real replies: &#34; for a quote and &#47; for a slash.
+        $transport = new Transport(new MockHandler([
+            new Response(200, [], '{"0":{"town":"Bad &#34;Ort&#34;","contacts":["A &#47; B"]},"httpstatuscode":200}'),
+        ]));
+
+        $response = $transport->request('member-list', 'POST', 'user/list');
+
+        self::assertSame('Bad "Ort"', $response->{'0'}->town);
+        self::assertSame(['A / B'], $response->{'0'}->contacts);
+    }
+
     public function testEncodesQueryParametersWithoutARequestBody(): void
     {
         $mock = new MockHandler([new Response(200, [], '[]')]);

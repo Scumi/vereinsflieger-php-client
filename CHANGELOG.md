@@ -3,6 +3,7 @@
 ## 0.3.3 (unreleased)
 
 - Fix `Client::calendar()->listPersonalEvents()` failing with `Failure::MalformedResponse` for whole-day entries, which the service sends as dates without a time. They are now all-day events.
+- Fix text from the service containing HTML entities such as `&#34;` instead of `"` and `&#47;` instead of `/`. Accessors and `fields()` now return the decoded text.
 
 ## 0.3.2 (2026-12-03)
 

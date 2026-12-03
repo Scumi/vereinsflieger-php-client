@@ -8,6 +8,8 @@
 
 `new Client()` is enough for the public homepage calendar. Supply credentials to use `login()`.
 
+The service HTML-encodes text in its replies. The client decodes it, so accessors and `fields()` return `"` instead of `&#34;`.
+
 ### Session lifecycle
 
 Call `login()` before making authenticated requests. Reuse the same client for all requests in the session, then call `logout()` in `finally`.
